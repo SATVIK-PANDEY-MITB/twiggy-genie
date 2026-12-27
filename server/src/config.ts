@@ -31,6 +31,8 @@ const Env = z.object({
   CONFIRMATION_TTL_SECONDS: z.coerce.number().int().positive().default(300),
   /** Seconds after placement at which an order becomes ACCEPTED, PREPARING, OUT_FOR_DELIVERY, DELIVERED. */
   ORDER_STAGE_SECONDS: csvNumbers.default([20, 90, 180, 300]),
+  /** Only for hosts that sleep: the app visits its own PUBLIC_URL so it stays up. */
+  KEEP_AWAKE: z.enum(['true', 'false']).default(process.env.RENDER_EXTERNAL_URL ? 'true' : 'false').transform((v) => v === 'true'),
   RATE_LIMIT_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
 });
 
