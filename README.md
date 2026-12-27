@@ -327,13 +327,6 @@ scripts               live-site checks, measuring tools and the demo recorder
 | Gemini | Genie's language model in the live app |
 | Groq | Optional backup model. Tried in three chats, not used by the live app |
 
-**What the author did**
-
-- **Direction:** supplied the specifications and set the priorities, including the safety rules and the limits
-- **Decisions:** approved Gemini as the model, kept orders and deliveries simulated with no real payments, and decided what to improve next
-- **Setup:** set up the accounts and API keys, connected the live database and redeployed the app
-- **Review:** tried the running app, gave feedback on it, and asked for the extra trap tests and the demo video
-
 What went wrong along the way, and how it was fixed, is in [evals/NOTES.md](evals/NOTES.md) and [WALKTHROUGH.md](WALKTHROUGH.md). No evaluation result was written by hand. Dish photos are from Wikimedia Commons, not AI-generated.
 
 ## Author

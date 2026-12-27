@@ -72,4 +72,4 @@
 
 ## Before you submit
 
-1. Check that the AI usage log in the README describes your own part correctly.
+1. Check that the AI usage log in the README is correct.
