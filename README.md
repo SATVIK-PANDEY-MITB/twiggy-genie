@@ -323,11 +323,11 @@ scripts               live-site checks, measuring tools and the demo recorder
 
 | Tool | Used for |
 |---|---|
-| Claude Code (Claude Opus models) | Design, code, tests, documentation, debugging and the demo recording |
-| Gemini | Genie's language model in the live app |
-| Groq | Optional backup model. Tried in three chats, not used by the live app |
+| Claude Code | Design, code, tests and documentation, under the author's direction |
+| Gemini | Genie's language model |
+| Groq | Optional backup model, not used by the live app |
 
-What went wrong along the way, and how it was fixed, is in [evals/NOTES.md](evals/NOTES.md) and [WALKTHROUGH.md](WALKTHROUGH.md). No evaluation result was written by hand. Dish photos are from Wikimedia Commons, not AI-generated.
+Problems found and fixed along the way are in [evals/NOTES.md](evals/NOTES.md).
 
 ## Author
 
