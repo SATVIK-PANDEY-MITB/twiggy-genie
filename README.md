@@ -17,6 +17,12 @@ It was built for the Accio AI Open 2026, AI Engineer track. The question behind 
 | Source | https://github.com/SATVIK-PANDEY-MITB/Accio_Job |
 | More detail | [Architecture](ARCHITECTURE.md) · [Walkthrough](WALKTHROUGH.md) · [Evaluation report](EVAL_REPORT.md) · [Deployment](DEPLOYMENT.md) · [Requirements checklist](REQUIREMENTS_CHECKLIST.md) |
 
+## Demo video
+
+[![Preview of the demo: a Hinglish request, an itemised preview, and an order after a clear yes](docs/demo/preview.gif)](docs/demo/twiggy-genie-demo.mp4)
+
+**[Watch the full demo](docs/demo/twiggy-genie-demo.mp4)** (2 minutes, captions, no sound). It was recorded on the live site on 27 December 2026 with real Gemini replies, without cuts or speeding up. The preview above is a part of it at three times the speed. A script drives the browser: [scripts/record-demo.mjs](scripts/record-demo.mjs).
+
 ![Landing page](docs/screens/landing.jpg)
 
 ## Features
@@ -296,7 +302,7 @@ shared                types used by the server and the web app
 data, drizzle         the dataset, database migrations
 evals                 evaluation cases, grader, results and history
 tests                 unit, integration and browser tests
-scripts               live-site checks and measuring tools
+scripts               live-site checks, measuring tools and the demo recorder
 ```
 
 ## AI usage disclosure
