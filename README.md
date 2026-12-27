@@ -88,6 +88,7 @@ Tables are created at startup, and an empty catalogue is filled automatically. `
 | `npm run eval` | Evaluation with the main engine. Costs money with an LLM |
 | `npm run eval -- --engine=backup` | The same with the backup engine |
 | `npm run eval -- --engine=rules` | Evaluation with the offline engine. Free |
+| `npm run judge -- URL rules` | Checks a running copy from outside, with the official MCP client. Also `chat` (multi-turn, uses the live model) and `slow` (expiry and delivery, about six minutes) |
 | `npm run typecheck`, `npm run lint` | Static checks |
 | `node scripts/web-vitals.mjs URL` | Loading speed in Chrome, on a slowed-down phone profile |
 | `node scripts/resize-photos.mjs` | Makes the small WebP copies of the dish photos |

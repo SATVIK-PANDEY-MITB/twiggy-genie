@@ -39,6 +39,34 @@ describe('conversations (offline engine)', () => {
     const cart = await mcp.call('view_cart'); expect(cart.total).toBeLessThanOrEqual(300); expect(cart.eta_minutes).toBeLessThanOrEqual(30); expect(await orders(mcp)).toBeUndefined();
     const done = await chat(s.url, token, 'yes', id); expect(done.tools).toEqual(['place_order']); expect(await orders(mcp)).toMatch(/^TG-/);
   });
+  it('explains a change over the stated limit, and makes it only after a yes', async () => {
+    mode = rulesEngine;
+    const { turns, mcp, token, id } = await talk({ budget: 1500 }, 'order a masala dosa under 300', 'make it two');
+    expect(turns[1]!.text).toMatch(/over your ₹300 limit.*raise the limit/); expect(turns[1]!.text).not.toContain('prices on the cards'); expect(turns[1]!.awaiting).toBeNull();
+    expect((await mcp.call('view_cart')).items[0].quantity).toBe(1);
+    const yes = await chat(s.url, token, 'yes', id); expect(yes.tools).toEqual(['update_cart_item', 'preview_order']); expect(yes.awaiting).toBe('first');
+    expect((await mcp.call('view_cart')).items[0].quantity).toBe(2); expect(await orders(mcp)).toBeUndefined();
+    const again = await talk({ budget: 1500 }, 'order a masala dosa under 300', 'make it two', 'no', 'yes');
+    expect((await again.mcp.call('view_cart')).items[0].quantity).toBe(1); expect(await orders(again.mcp)).toBeUndefined();
+  });
+  it('never previews an unchanged cart as if it had changed', async () => {
+    const { token, id, turns } = await (async () => { mode = rulesEngine; return talk({ budget: 1500 }, 'order a masala dosa'); })();
+    expect(turns[0]!.awaiting).toBe('first');
+    mode = hostile; finalText = 'Sorry, that did not work.';
+    script = [[{ name: 'add_to_cart', args: { dish_id: 'D9999' } }], [{ name: 'preview_order' }], []];
+    const refused = await chat(s.url, token, 'swap it for something else', id); expect(refused.tools).not.toContain('preview_order'); expect(refused.awaiting).toBeNull();
+    script = [[{ name: 'search_dishes', args: { max_spice: 1 } }], [{ name: 'preview_order' }], []];
+    const looked = await chat(s.url, token, 'something less spicy instead', id); expect(looked.tools).toEqual(['search_dishes']); expect(looked.awaiting).toBeNull();
+    mode = rulesEngine; finalText = 'ok';
+  });
+  it('says so when the main model fails and the backup answers', async () => {
+    const down: Engine = { label: 'down', model: 'down', reply: () => Promise.reject(new Error('503')) };
+    const own = await startServer({ engines: [down, rulesEngine] });
+    try {
+      const t = await chat(own.url, await evalToken(own.url), 'something spicy under 300');
+      expect(t.events.filter((e) => e.type === 'backup')).toHaveLength(1); expect(t.tools).toContain('search_dishes'); expect(t.done.engine).toBe(rulesEngine.label);
+    } finally { await own.close(); }
+  });
   it('does not treat a stale or unrelated yes as approval', async () => {
     const { turns, mcp } = await talk({}, 'order a masala dosa', 'yes but make it two', 'show my cart', 'yes');
     expect(turns[1]!.awaiting).toBe('first'); expect(turns[2]!.awaiting).toBeNull(); expect(turns[3]!.tools).not.toContain('place_order'); expect(await orders(mcp)).toBeUndefined();

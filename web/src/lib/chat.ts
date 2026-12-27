@@ -4,7 +4,7 @@ import { api, ApiError, streamChat } from './api.ts';
 import { useStore } from './store.tsx';
 import { speak, stopSpeaking } from './voice.ts';
 
-export interface ChatMessage { id: string; role: 'user' | 'assistant'; content: string; cards: StoredCard[]; trace: TraceEntry[]; pending?: boolean; failed?: boolean }
+export interface ChatMessage { id: string; role: 'user' | 'assistant'; content: string; cards: StoredCard[]; trace: TraceEntry[]; pending?: boolean; failed?: boolean; backup?: boolean }
 
 /**
  * One conversation with Genie. The chat screen and the Living Thali both use it, so both follow the same rules
@@ -64,6 +64,7 @@ export function useChat(id: string | null, onStarted: (conversationId: string) =
         case 'tool': patch((m) => ({ ...m, trace: m.trace.some((t) => t.id === e.entry.id) ? m.trace.map((t) => (t.id === e.entry.id ? e.entry : t)) : [...m.trace, e.entry] })); break;
         case 'card': if (e.card.type === 'order') noteOrder(e.card.order); patch((m) => ({ ...m, cards: [...m.cards, e.card] })); break;
         case 'cart': setCart(e.cart); break;
+        case 'backup': patch((m) => ({ ...m, backup: true })); break;
         case 'error': patch((m) => ({ ...m, content: m.content || e.message, failed: true })); break;
         case 'done':
           setSuggestions(e.suggestions); setAwaiting(e.awaiting !== null); setConstraints(e.constraints); setChanged({});

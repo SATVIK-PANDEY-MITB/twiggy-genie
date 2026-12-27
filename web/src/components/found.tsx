@@ -36,7 +36,8 @@ export function Checks({ checks, className }: { checks: CheckView[]; className?:
   );
 }
 
-const DOES: Record<string, string> = { search_dishes: 'Searched dishes', search_restaurants: 'Searched kitchens', get_menu: 'Read a menu', add_to_cart: 'Added to your plate', update_cart_item: 'Changed a quantity', set_cart: 'Set your plate', clear_cart: 'Emptied your plate', view_cart: 'Looked at your plate', explore_meal: 'Worked out other versions', preview_order: 'Checked the order', place_order: 'Placed the order', track_order: 'Checked on the order', cancel_order: 'Cancelled the order', get_recommendations: 'Looked up your favourites' };
+
+const DOING: Record<string, string> = { search_dishes: 'Searching dishes', search_restaurants: 'Searching kitchens', get_menu: 'Reading a menu', add_to_cart: 'Adding to your plate', update_cart_item: 'Changing the quantity', set_cart: 'Setting your plate', clear_cart: 'Emptying your plate', view_cart: 'Looking at your plate', explore_meal: 'Working out other versions', preview_order: 'Checking prices, hours and your food rules', place_order: 'Placing the order', track_order: 'Checking on the order', cancel_order: 'Cancelling the order', get_recommendations: 'Looking up your favourites' };
 
 /**
  * "How Genie found this". Everything here was recorded while the request ran: the tool calls, how long each took,
@@ -48,8 +49,9 @@ export function FoundPanel({ trace, pending }: { trace: TraceEntry[]; pending?: 
   const total = trace.reduce((s, t) => s + t.durationMs, 0);
   const journey = trace.findLast((t) => t.journey)?.journey;
   const checks = trace.findLast((t) => t.checks)?.checks;
-  const head = running ? DOES[running.tool] ?? running.tool : 'How Genie found this';
-  const line = running ? 'working' : [journey && `${journey.matches} of ${journey.dishes} dishes matched`, plural(trace.length, 'tool call'), `${total} ms`].filter(Boolean).join(', ');
+  // While the model writes, the last real result says what it is working from.
+  const head = running ? DOING[running.tool] ?? running.tool : pending ? journey?.matches ? `Choosing from ${plural(journey.matches, 'match', 'matches')}` : 'Writing the reply' : 'How Genie found this';
+  const line = running || pending ? '' : [journey && `${journey.matches} of ${journey.dishes} dishes matched`, plural(trace.length, 'tool call'), `${total} ms`].filter(Boolean).join(', ');
   return (
     <details className="group mb-4 rounded-2xl border border-line bg-paper/60 open:bg-paper">
       <summary className="flex min-h-11 flex-wrap items-center gap-x-3 px-4 py-2">

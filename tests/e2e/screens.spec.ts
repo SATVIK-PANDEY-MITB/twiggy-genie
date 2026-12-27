@@ -12,6 +12,13 @@ const check = async (page: Parameters<typeof noSideScroll>[0], name: string) => 
 for (const [name, path] of [['login', '/login'], ['signup', '/signup'], ['credits', '/credits'], ['privacy', '/privacy'], ['missing page', '/nowhere']] as const)
   test(`public screen: ${name}`, async ({ page }) => { await page.goto(path); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); await check(page, name); });
 
+// The landing page changes colour with the clock in India, so each light is checked whatever time the tests run.
+for (const [name, time] of [['morning', '08:00'], ['day', '14:00'], ['night', '21:00']] as const)
+  test(`landing in the ${name}`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`2026-12-27T${time}:00+05:30`));
+    await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); await check(page, `landing, ${name}`);
+  });
+
 const settled = (page: Parameters<typeof noSideScroll>[0]) => page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {});
 const oneDish = async (page: Parameters<typeof noSideScroll>[0]) => {
   const { dishes } = await (await page.request.get('/api/dishes?limit=1')).json();

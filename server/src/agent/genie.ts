@@ -60,7 +60,7 @@ export function createGenie({ db, engines, mcpUrl }: { db: Db; engines: Engine[]
         const [from] = await db.select().from(messages).where(and(eq(messages.id, replaceFrom), eq(messages.conversationId, convo.id), eq(messages.role, 'user')));
         if (!from) throw new AppError('NOT_FOUND', 'That message was not found.');
         // Old consent never comes back: an edited reply has to be given to a fresh preview.
-        const { awaiting: _, ...before } = from.stateBefore ?? newState();
+        const { awaiting: _, raise: __, ...before } = from.stateBefore ?? newState();
         convo.state = before;
         await db.delete(messages).where(and(eq(messages.conversationId, convo.id), gte(messages.createdAt, from.createdAt)));
       }
@@ -71,14 +71,17 @@ export function createGenie({ db, engines, mcpUrl }: { db: Db; engines: Engine[]
       state.language = detectLanguage(message, state.language);
       // Consent lasts for exactly one reply: whatever happens now, the old approval request is gone.
       const awaiting = state.awaiting;
-      delete state.awaiting;
+      const raise = state.raise;
+      delete state.awaiting; delete state.raise;
 
       const turn = new Turn(db, profile, state, message, emit, mcpUrl(), limits);
       try {
         await turn.open();
-        const reply = awaiting ? classifyReply(message) : 'other';
+        const reply = awaiting || raise ? classifyReply(message) : 'other';
         if (awaiting && reply === 'approve') await turn.placeApproved(awaiting);
         else if (awaiting && reply === 'reject') turn.say(say.rejected(state.language));
+        else if (raise && reply === 'approve') await turn.raiseLimit(raise);
+        else if (raise && reply === 'reject') turn.say(say.limitKept(state.language));
         else await turn.converse(engines, history.map((m) => ({ role: m.role, content: m.content })), signal);
       } finally {
         await turn.close();
@@ -98,6 +101,8 @@ const dishLine = (d: WireDish) => `${d.dish_id} | ${d.name} | ${d.restaurant_nam
 /** Every rupee amount written in a text: "₹1,090" gives 1090. */
 export const amountsIn = (text: string): number[] => [...text.matchAll(/₹\s?(\d[\d,]*(?:\.\d+)?)/g)].map((m) => Number(m[1]!.replaceAll(',', '')));
 
+const CHANGES_CART = new Set(['add_to_cart', 'update_cart_item', 'set_cart', 'clear_cart']);
+
 /** One user message, from connecting to MCP to the final reply. */
 class Turn {
   text = '';
@@ -116,6 +121,9 @@ class Turn {
   private amounts = new Set<number>();
   /** Set when options were worked out in this turn, so none of them can be applied before the user has seen them. */
   private exploredNow = false;
+  /** What happened to the cart in this turn, so an unchanged cart is never shown as if it had changed. */
+  private lastChange: 'none' | 'made' | 'refused' = 'none';
+  private searched = false;
 
   private readonly db: Db;
   private readonly profile: Profile;
@@ -198,7 +206,7 @@ class Turn {
       } catch (err) {
         if (signal.aborted) return;
         console.error(`engine ${engine.label} failed:`, err instanceof Error ? err.message.slice(0, 200) : 'unknown error');
-        if (!streamed && engineIndex + 1 < engines.length) { engineIndex++; step--; continue; }
+        if (!streamed && engineIndex + 1 < engines.length) { engineIndex++; step--; this.emit({ type: 'backup' }); continue; }
         this.say(say.outage(this.state.language));
         return;
       }
@@ -214,6 +222,8 @@ class Turn {
         repeated.add(key);
         const outcome: ToolOutcome = refusal ? { call, ok: false, data: { error: { code: 'BLOCKED', message: refusal } } } : await this.callTool(call);
         outcomes.push(outcome);
+        if (CHANGES_CART.has(call.name)) this.lastChange = outcome.ok ? 'made' : 'refused';
+        if (this.offerToRaise(outcome)) return;
         results.push({ id: call.id, content: this.forModel(outcome), isError: !outcome.ok });
       }
       transcript.push({ role: 'tool', results });
@@ -231,6 +241,8 @@ class Turn {
   /** Checks a model-requested call before it runs. Returns the reason when it must not. */
   private refuse(call: ToolCall): string | null {
     if (HIDDEN_FROM_MODEL.has(call.name)) return 'Orders are placed by the app after the user approves the preview. Call preview_order instead.';
+    if (call.name === 'preview_order' && this.lastChange === 'refused') return 'The cart change was refused, so the cart is still the old one. Tell the user why and ask what they would like.';
+    if (call.name === 'preview_order' && this.searched && this.lastChange === 'none') return 'You searched but did not change the cart. Make the change first, or show what you found and ask.';
     if (call.args._invalid_json) return 'The arguments were not valid JSON.';
     if (call.name === 'cancel_order' && !asksToCancel(this.message)) return 'The user did not ask to cancel in this message.';
     if (call.name === 'set_cart') {
@@ -303,6 +315,8 @@ class Turn {
     if (ok && data.checks) entry.checks = data.checks as CheckView[];
     this.emit({ type: 'tool', entry: { ...entry } });
     if (ok) await this.absorb(call, data);
+    // Amounts in a refusal come from the backend, so the model may repeat them.
+    else amountsIn(String((data.error as { message?: string }).message ?? '')).forEach((a) => this.amounts.add(a));
     return { call, ok, data };
   }
 
@@ -325,6 +339,7 @@ class Turn {
       this.card({ type: 'whatif', whatIf: view });
     }
     if (call.name === 'search_dishes' || call.name === 'search_restaurants') {
+      this.searched = true;
       const found = call.name === 'search_dishes' ? (data.dishes as WireDish[]) : (data.restaurants as { matching_dishes: WireDish[] }[]).flatMap((r) => r.matching_dishes);
       const none = data.no_match as { reasons: string[]; alternatives: WireDish[] } | undefined;
       this.show(none ? 'Safe alternatives' : 'Top matches', none ? none.alternatives : found.slice(0, 6));
@@ -408,6 +423,28 @@ class Turn {
     if (quoted.some((q) => !this.amounts.has(q))) this.say(say.livePrices(this.state.language));
   }
 
+  /**
+   * "Under ₹300", then "make it two": the backend refuses because the total is over the user's own limit.
+   * Code explains it and offers a new limit, so the change is never dropped silently. Returns true when it did.
+   */
+  private offerToRaise({ call, ok, data }: ToolOutcome): boolean {
+    const e = data.error as { code: string; total?: number; limit?: number } | undefined;
+    if (ok || call.name !== 'update_cart_item' || e?.code !== 'BUDGET_EXCEEDED' || !e.total || !e.limit) return false;
+    this.state.raise = { limitPaise: Math.round(e.total * 100), change: { name: call.name, args: call.args } };
+    // The refused quantity must not shrink the price limit of the next search.
+    delete this.state.pendingQuantity;
+    this.say(say.overLimit(this.state.language, this.state.raise.limitPaise, Math.round(e.limit * 100)));
+    return true;
+  }
+
+  /** A yes to the offer above. It changes the limit and the cart, then shows a preview, which needs its own yes. */
+  async raiseLimit(r: NonNullable<ConversationState['raise']>): Promise<void> {
+    this.state.constraints.maxPaise = r.limitPaise;
+    const o = await this.callTool({ id: 'raised', ...r.change });
+    if (o.ok) await this.callTool({ id: 'preview', name: 'preview_order', args: {} });
+    else this.say(say.problem(this.state.language, (o.data.error as { message: string }).message));
+  }
+
   /** The only path to place_order: a clear yes to the preview shown in the previous reply. */
   async placeApproved(a: NonNullable<ConversationState['awaiting']>): Promise<void> {
     const l = this.state.language;
@@ -440,6 +477,7 @@ class Turn {
   suggestions(): string[] {
     const hinglish = this.state.language !== 'en';
     if (this.state.awaiting) return hinglish ? ['Haan, order kar do', 'Isko do kar do', 'Nahi, ruko'] : ['Yes, place the order', 'Make it two', 'No, wait'];
+    if (this.state.raise) return hinglish ? ['Haan ji', 'Nahi, ruko'] : ['Yes, go ahead', 'No, thanks'];
     if (this.cards.some((c) => c.type === 'order')) return hinglish ? ['Mera order kahan hai?', 'Kuch meetha chahiye'] : ['Where is my order?', 'Find me a dessert'];
     if (this.cards.some((c) => c.type === 'whatif' && c.whatIf.options.length)) return hinglish ? ['Pehla option lagao', 'Isse sasta?', 'Checkout karo'] : ['Use the first option', 'What if it came 10 minutes earlier?', 'Checkout'];
     if (this.cards.some((c) => c.type === 'dishes')) return hinglish ? ['Pehla wala order karo', 'Kuch sasta dikhao', 'Kam spicy'] : ['Order the first one', 'Anything cheaper?', 'Something less spicy'];

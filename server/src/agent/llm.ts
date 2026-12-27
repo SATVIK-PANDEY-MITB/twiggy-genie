@@ -56,7 +56,8 @@ const FOREIGN_CALL = { google: { thought_signature: 'skip_thought_signature_vali
 
 /** Works with any OpenAI-compatible URL, such as Groq, Gemini or Ollama. */
 function openaiEngine(model: string, apiKey: string, baseURL: string, maxRetries: number): Engine {
-  const client = new OpenAI({ apiKey: apiKey || 'not-needed', ...(baseURL ? { baseURL } : {}), timeout: 45_000, maxRetries });
+  // Replies normally start within 10 seconds. After 20 the next engine takes over.
+  const client = new OpenAI({ apiKey: apiKey || 'not-needed', ...(baseURL ? { baseURL } : {}), timeout: 20_000, maxRetries });
   const label = `openai:${model}`;
   const isGemini = baseURL.includes('generativelanguage.googleapis.com');
   return {

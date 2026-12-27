@@ -146,6 +146,8 @@ export interface ConversationState {
   pendingQuantity?: number;
   /** Set only by the turn that showed the preview; every other turn clears it. */
   awaiting?: { kind: 'confirm_order'; stage: 'first' | 'second'; confirmationId: string; secondConfirmationId?: string; totalPaise: number };
+  /** A cart change that went over the user's own limit. A clear yes in the next reply raises the limit and makes the change. */
+  raise?: { limitPaise: number; change: { name: string; args: Record<string, unknown> } };
   lastOrderId?: string;
   language: 'en' | 'hinglish' | 'hi';
 }
@@ -159,6 +161,8 @@ export type AgentEvent =
   | { type: 'card'; card: StoredCard }
   | { type: 'cart'; cart: CartView }
   | { type: 'done'; messageId: string; userMessageId: string; conversationId: string; constraints: OrderConstraints; title: string; suggestions: string[]; awaiting: 'first' | 'second' | null; engine: string; usage: { inputTokens: number; outputTokens: number; llmCalls: number } }
+  /** The main model failed, so the next engine is answering this message. */
+  | { type: 'backup' }
   | { type: 'error'; message: string };
 
 export interface GroupView {

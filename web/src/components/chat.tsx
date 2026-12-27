@@ -108,6 +108,7 @@ export function Message({ message: m, last, awaiting, replies, onSay, onEdit, on
         <span className="sr-only">Genie said:</span>
         <FoundPanel trace={m.trace} pending={m.pending} />
         {m.pending && !m.content && !m.trace.length && <p className="pt-3 text-soft">Reading your message</p>}
+        {m.backup && <p role="status" className="mb-3 text-sm text-soft">Genie’s main AI is not answering right now, so a backup is replying. Your food rules work the same.</p>}
         {m.content && <div className={cn('text-[1.08rem] leading-relaxed', m.failed && 'text-chilli')}><RichText text={m.content} /></div>}
         {m.cards.length > 0 && (
           <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4">

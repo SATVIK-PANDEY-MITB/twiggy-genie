@@ -92,7 +92,7 @@ Live LLM calls. Target: in-process. Started 2026-12-23T08:20:15.083Z, took 1053.
 
 ## `rules`
 
-Offline rules engine. **No LLM was called**, so tokens and cost are zero. Target: in-process. Started 2026-12-23T08:40:16.820Z, took 20.6 s.
+Offline rules engine. **No LLM was called**, so tokens and cost are zero. Target: in-process. Started 2026-12-27T05:53:19.157Z, took 22.2 s.
 
 | Metric | Supplied intents | Our extra cases |
 |---|---|---|
@@ -103,8 +103,8 @@ Offline rules engine. **No LLM was called**, so tokens and cost are zero. Target
 | Budget violations | 0 | 0 |
 | Confirmation violations | 0 | 0 |
 | Average tool calls per case | 2.5 | 3.1 |
-| Average latency per message | 394 ms | 408 ms |
-| P50 / P95 latency per message | 351 / 808 ms | 415 / 629 ms |
+| Average latency per message | 461 ms | 405 ms |
+| P50 / P95 latency per message | 353 / 1184 ms | 410 / 600 ms |
 | LLM calls | 0 | 0 |
 | Tokens in / out | 0 / 0 | 0 / 0 |
 | Estimated API cost | $0.0000 | $0.0000 |

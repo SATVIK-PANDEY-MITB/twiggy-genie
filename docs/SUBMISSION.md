@@ -1,7 +1,7 @@
 # Submission description
 
-Three lines, under 600 characters.
+Three lines, under 600 characters: what it does, how it is built, and what comes next.
 
-> Twiggy Genie orders food by conversation in English, Hindi or Hinglish, through a real MCP server that any AI client can use.
-> Three original ideas: the Living Thali (your cart is a plate you can drag, tap or talk to), the What-if Explorer (calculated cheaper, faster or bigger meals), and How Genie found this (the real filters and tool calls behind every answer).
-> The model suggests, the backend decides: diet, allergies and budget are enforced in code, and nothing is ordered without your clear yes.
+> Twiggy Genie lets you order food by chatting in English, Hindi or Hinglish, on its own site or from any AI assistant over MCP; diet, allergy and budget rules are enforced in code, and nothing is ordered without your yes.  
+> Built in TypeScript: a React app, an Express API, 14 MCP tools and Postgres in one service, with Gemini for language and an offline engine as backup, tested on all 40 sample intents.  
+> Next I would make replies faster, add password reset by email, and test voice ordering on real phones.
