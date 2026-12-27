@@ -133,7 +133,7 @@ npx -y -p node@24 -p @modelcontextprotocol/inspector@2.20.0 mcp-inspector --cli 
   --transport http --header "Authorization: Bearer twg_YOUR_TOKEN" --method tools/list
 ```
 
-Checked on 23 December 2026, before the last two tools were added: it listed all 12 tools, `search_restaurants` returns live data, and `place_order` with an invented id is refused with `CONFIRMATION_INVALID`. The old Inspector 1.0.9 package failed to start here because of missing files in the package. The test suite also connects with the official SDK, versions 1 and 2.
+Checked against the live site on 27 December 2026: Inspector lists all 14 tools. `npm run judge` then connected with the official SDK and passed 30 of 30 checks there, covering diets, allergens, confirmation ids, budgets, user isolation, closed kitchens and hidden instructions. The old Inspector 1.0.9 package failed to start here because of missing files in the package.
 
 ## Example conversations
 
@@ -203,7 +203,7 @@ evals, tests          evaluation and tests
 
 ## Limitations
 
-- The live app runs on a free host that sleeps after 15 idle minutes.
+- The live app runs on a free host that sleeps after 15 idle minutes. Waking it once took 1 minute 45 seconds, with error pages until it was ready.
 - The free Gemini tier allows 15 requests a minute, which is too few for many users at once. The app then falls back to Groq or the offline engine.
 - Live updates are held in memory, so run one instance.
 - The dataset has no delivery fees or taxes, so totals are item prices only.

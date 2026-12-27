@@ -146,6 +146,11 @@ async function conversation() {
   const s = [...times].sort((x, y) => x - y); console.log(`\nReply times: median ${s[Math.floor(s.length / 2)]} ms, slowest ${s.at(-1)} ms, ${s.length} messages`);
 }
 
+/** Reading a status is safe to repeat, so a dropped connection does not end a six-minute check. */
+async function again<T>(read: () => Promise<T>): Promise<T> {
+  for (let i = 0; ; i++) { try { return await read(); } catch (e) { if (i === 4) throw e; await wait(3); } }
+}
+
 async function slow() {
   const m = await Mcp.as(url, { diet: 'veg', budget: 5000 }); const late = await Mcp.as(url, { diet: 'veg', budget: 5000 });
   const dish = vegDish(await openKitchen(m));
@@ -153,12 +158,12 @@ async function slow() {
   await m.call('add_to_cart', { dish_id: dish.id }); const o = await m.call('place_order', { confirmation_id: (await m.call('preview_order')).confirmation_id });
   const seen: string[] = [o.status]; let refusedCancel = '';
   for (let i = 0; i < 33 && seen.at(-1) !== 'DELIVERED'; i++) {
-    await wait(10); const { status } = await m.call('track_order', { order_id: o.order_id }); if (status !== seen.at(-1)) seen.push(status);
-    if (status === 'OUT_FOR_DELIVERY' && !refusedCancel) refusedCancel = (await m.call('cancel_order', { order_id: o.order_id })).error?.code ?? 'cancelled';
+    await wait(10); const { status } = await again(() => m.call('track_order', { order_id: o.order_id }) as Promise<{ status: string }>); if (status !== seen.at(-1)) seen.push(status);
+    if (status === 'OUT_FOR_DELIVERY' && !refusedCancel) refusedCancel = (await again(() => m.call('cancel_order', { order_id: o.order_id }))).error?.code ?? 'cancelled';
   }
   check('an order moves through all five stages', seen.join(' > ') === 'PLACED > ACCEPTED > PREPARING > OUT_FOR_DELIVERY > DELIVERED', seen.join(' > '));
   check('an order on its way cannot be cancelled', refusedCancel !== '' && refusedCancel !== 'cancelled', refusedCancel);
-  const expired = await late.call('place_order', { confirmation_id: old.confirmation_id }); check('an expired id is refused', expired.error?.code === 'CONFIRMATION_EXPIRED', expired.error?.code ?? expired.status);
+  const expired = await again(() => late.call('place_order', { confirmation_id: old.confirmation_id })); check('an expired id is refused', expired.error?.code === 'CONFIRMATION_EXPIRED', expired.error?.code ?? expired.status);
 }
 
 console.log(`${part} check of ${url}\n`);

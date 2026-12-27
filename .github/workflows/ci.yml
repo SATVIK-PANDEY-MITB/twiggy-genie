@@ -42,6 +42,8 @@ jobs:
       - run: docker build -t twiggy-genie .
       - name: Start against Postgres and check health
         run: |
+          # Docker Hub sometimes refuses a download, so try a few times.
+          for i in 1 2 3; do docker pull -q postgres:17 && break; sleep 10; done
           docker network create t
           docker run -d --name pg --network t -e POSTGRES_PASSWORD=ci postgres:17
           until docker exec pg pg_isready -U postgres; do sleep 1; done

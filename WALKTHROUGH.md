@@ -75,6 +75,8 @@ Intent 34 asks for "a dessert under 150" in Hyderabad. The first full run failed
 
 A second story, from the first live call: Gemini's tool calls vanished, because Gemini leaves out a field that OpenAI sends. My simulated tests had passed, since I had written them in OpenAI's format. The lesson: a mock only proves what you already believe.
 
+A third story, from the last day. I tested the live site the way a judge would: "something spicy under 300", "add the first one", "make it two". Two dosas cost ₹544, so the backend was right to refuse. But Genie showed the old order again and never said why. My evaluation missed it, because it only checked that the limit held. Now code, not the model, explains the refusal and offers to raise the limit (`offerToRaise` in `genie.ts`). A yes changes the limit and the cart, and ordering still needs its own yes. The lesson: a safe answer that is not explained still looks broken.
+
 ### How were the database and API designed?
 
 - Money is whole paise, so there are no rounding errors.
