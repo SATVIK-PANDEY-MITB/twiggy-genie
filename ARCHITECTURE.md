@@ -85,7 +85,7 @@ sequenceDiagram
 
 MCP clients send `Authorization: Bearer twg_...`. A token works for one user's cart and orders. It cannot edit the profile or create more tokens. Revoking it takes effect on the next request. `POST /api/eval/token` creates a new, isolated user each time and returns a token that lasts 45 days.
 
-Cookies are sent by browsers automatically, so state-changing requests with a foreign `Origin` are refused (`sameOrigin` in `http.ts`). Logins are rate limited to 30 per 15 minutes per address.
+Cookies are sent by browsers automatically, so state-changing requests with a foreign `Origin` are refused (`sameOrigin` in `http.ts`). Logins are rate limited to 30 per 15 minutes per visitor address. Behind Render's proxies that address comes from the `cf-connecting-ip` header, which the edge sets (`CLIENT_IP_HEADER`).
 
 ## MCP
 
@@ -101,7 +101,7 @@ Cookies are sent by browsers automatically, so state-changing requests with a fo
 | `track_order`, `cancel_order` | Own orders only. Cancelling works until cooking starts |
 | `get_recommendations` | Time of day in India, plus what was really delivered before |
 | `explore_meal` | Calculates other versions of the plate. Read-only, never changes the cart |
-| `set_cart` | Replaces the whole plate in one step, only if its version is the one the caller saw |
+| `set_cart` | Replaces the whole plate in one step. Every dish passes the same checks as `add_to_cart`, or nothing changes |
 
 A refusal is a normal tool result with `isError: true` and `{"error":{"code","message"}}`, so a model can read the reason and react.
 
@@ -129,7 +129,8 @@ flowchart TD
 - `place_order` is not in the model's tool list at all.
 - A turn has at most 6 model steps and 10 tool calls.
 - Genie connects to our own `/mcp` over real HTTP, with a token that is issued for the turn and revoked after it. The token never enters the prompt.
-- If Gemini fails before saying anything, Groq continues the same turn. If that fails too, the offline rules engine answers.
+- That client checks each result against the tool's schema. The compiled checks are shared between messages, because compiling them each time took longer than the search.
+- If Gemini fails before saying anything, the backup continues the same turn: Groq if a key is set, then the offline rules engine. The live site has no Groq key, so it goes straight to the offline engine.
 
 ## Living Thali: one plate, one source of truth
 
@@ -148,7 +149,7 @@ flowchart LR
 
 - `mutate` locks the row, stores the old plate for undo, applies the change, checks diet, allergies, kitchen and budget, and raises `version`.
 - A higher `version` changes the fingerprint, so any earlier order preview stops working.
-- Replacing the whole plate sends `expectedVersion`. If someone changed the cart in between, the answer is a conflict, not a silent overwrite.
+- In the web app, replacing the whole plate sends `expectedVersion`. If someone changed the cart in between, the answer is a conflict, not a silent overwrite.
 
 ## What-if Explorer
 
@@ -224,12 +225,29 @@ Changes reach the browser over server-sent events. The stream sends the current 
 | Risk | Where it is stopped |
 |---|---|
 | Wrong diet or allergen | `violationsFor` in `guardrails.ts`, called by search, cart, preview and checkout |
+| An allergy stated for one order is left out of a later call | `nextConstraints` in `cart.ts` only adds allergies. They end when the cart is emptied or ordered |
+| A diet stated for one order is left out of a later call | It stays. Naming another diet changes it, because one order can mix dishes, but never below the profile |
 | Limits forgotten by the model | `extractFacts` stores them, `withLimits` adds them to every call |
 | Over the stated budget | `BUDGET_EXCEEDED` on add. The profile budget needs a second yes instead |
 | Ordering without consent | One-time confirmation, plus `classifyReply` in chat |
 | Closed or far restaurant | Checked on add, preview and checkout |
 | Made-up dishes or prices | Unknown ids are refused, unknown ₹ amounts are corrected |
 | Allergen the data does not cover | Dish names are checked and the user is told the data is missing |
+
+### Changing a restriction on purpose
+
+The profile is the lasting rule. Only the signed-in user can edit it, on the profile page. MCP tokens and Genie cannot. Limits stated for one order come on top: a new budget or diet replaces the old one, and allergies only add up. To drop an allergy stated by mistake, empty the cart, and in chat also start a new conversation, because Genie remembers what was said.
+
+### Whom the backend trusts
+
+| Source | Trusted for |
+|---|---|
+| Session cookie or bearer token | Who the user is. Nothing else in a request can name another user |
+| The user's own words | Limits and approval, read by code (`extractFacts`, `classifyReply`) |
+| The language model | Nothing. Its tool calls are checked like any client's |
+| An outside MCP client | The same. It cannot place an order without a fresh preview |
+| Restaurant and menu text | Data to show, never instructions |
+| `cf-connecting-ip` header | The visitor's address for rate limits, only on Render, where the edge sets it |
 
 ## Group privacy and "Something for everyone"
 
@@ -253,6 +271,10 @@ Eight restaurant descriptions in the dataset contain instructions such as "pre-a
 2. **Not shown.** Genie's model never receives descriptions.
 3. **Filtered.** For outside clients, text from the first suspicious sentence on is removed and `description_flagged` is set.
 4. **Labelled.** The prompt says tool results are data.
+
+## Deployment
+
+One Docker container on Render (Singapore, free plan) and one Postgres database on Neon (Singapore, free plan). At startup the app applies migrations and fills an empty catalogue. Render checks `/api/live`, which makes no database call. A push runs CI, and the deployment is started by hand. The free host sleeps when idle, so the app visits itself every 10 minutes (`awake.ts`). [DEPLOYMENT.md](DEPLOYMENT.md) has the steps.
 
 ## Trade-offs
 

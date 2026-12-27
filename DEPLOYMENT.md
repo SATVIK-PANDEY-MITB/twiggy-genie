@@ -54,10 +54,11 @@ docker build -t twiggy-genie .
 docker run -p 8787:8787 --env-file .env.production twiggy-genie
 ```
 
-Put HTTPS in front of it. Session cookies are `Secure` in production, so plain HTTP logins fail. The app expects exactly one proxy in front (`trust proxy` in `app.ts`).
+Put HTTPS in front of it. Session cookies are `Secure` in production, so plain HTTP logins fail. The app expects exactly one proxy in front (`trust proxy` in `app.ts`). With more, set `CLIENT_IP_HEADER` to the header your edge overwrites with the visitor's address, or all visitors share one rate limit. On Render this is automatic.
 
 ## Running it
 
+- **Releasing:** a push to `main` runs CI but does not deploy. In Render choose Manual Deploy, then Deploy latest commit.
 - **Logs** contain error messages only, never chat text, tokens or SQL parameters.
 - **Restarting** is safe at any time. Active orders continue from their placing time.
 - **One instance only**, because live events are in memory.

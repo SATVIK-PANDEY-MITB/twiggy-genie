@@ -33,6 +33,8 @@ const Env = z.object({
   ORDER_STAGE_SECONDS: csvNumbers.default([20, 90, 180, 300]),
   /** Only for hosts that sleep: the app visits its own PUBLIC_URL so it stays up. */
   KEEP_AWAKE: z.enum(['true', 'false']).default(process.env.RENDER_EXTERNAL_URL ? 'true' : 'false').transform((v) => v === 'true'),
+  /** Header in which the host's edge puts the visitor's real address. Set it only where the edge overwrites it, or it can be faked. */
+  CLIENT_IP_HEADER: z.string().default(process.env.RENDER_EXTERNAL_URL ? 'cf-connecting-ip' : ''),
   RATE_LIMIT_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
 });
 

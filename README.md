@@ -2,13 +2,48 @@
 
 [![CI](https://github.com/SATVIK-PANDEY-MITB/Accio_Job/actions/workflows/ci.yml/badge.svg)](https://github.com/SATVIK-PANDEY-MITB/Accio_Job/actions/workflows/ci.yml)
 
-**Tell me what you're craving. I'll handle the rest.**
+**Order food by talking to it. The model suggests, the backend decides.**
 
-**Live app: https://twiggy-genie-sesh.onrender.com** (on a free host, so the first visit can take about a minute to wake it). MCP endpoint: `https://twiggy-genie-sesh.onrender.com/mcp`
+Twiggy Genie turns a sentence like "kuch spicy chahiye 250 ke andar" into a cart you can check and approve. It respects your diet, allergies and budget, and it never orders without a clear yes. The same ordering system is open to any AI client through MCP.
 
-Order food by talking to it. Genie understands English, Hindi and Hinglish, respects your diet, allergies and budget, and never orders without your clear yes. The same ordering system is open to any AI client through MCP.
+It was built for the Accio AI Open 2026, AI Engineer track. The question behind it: how do you let a language model order for someone without trusting it with their allergies or their money?
+
+> **Everything is simulated.** The restaurants, menus, prices, orders and deliveries come from the competition dataset. No payment is taken and no food arrives.
+
+| | |
+|---|---|
+| Live app | https://twiggy-genie-sesh.onrender.com (use the guest button, no sign-up needed) |
+| MCP endpoint | `https://twiggy-genie-sesh.onrender.com/mcp` |
+| Source | https://github.com/SATVIK-PANDEY-MITB/Accio_Job |
+| More detail | [Architecture](ARCHITECTURE.md) · [Walkthrough](WALKTHROUGH.md) · [Evaluation report](EVAL_REPORT.md) · [Deployment](DEPLOYMENT.md) · [Requirements checklist](REQUIREMENTS_CHECKLIST.md) |
 
 ![Landing page](docs/screens/landing.jpg)
+
+## Features
+
+**Ordering by chat**
+- English, Hindi and Hinglish, typed or spoken
+- Search, cart, itemised preview, approval, simulated order and live tracking
+- "Yes, but make it two" changes the cart and asks again. Only a clear yes orders
+
+**Rules the model cannot skip**
+- Diet, allergies, budget, closed kitchens and delivery area are checked by the backend on every change and again at checkout
+- An order above ₹2,000 needs a second yes
+
+**Open to other AI clients**
+- A remote MCP server with 14 typed tools and a token for each user
+
+**Ideas of its own**
+
+| Feature | What it does |
+|---|---|
+| **Living Thali** | Your cart is a plate. Drag or tap dishes on, or change it in words. The rim fills up as you spend your budget |
+| **What-if Explorer** | Cheaper, sooner, milder or for more people: calculated alternatives side by side. Your cart changes only when you choose one |
+| **How Genie found this** | How many dishes each rule removed, which MCP tools ran and how long they took |
+| **Group ordering** | QR invites, votes, a shared budget and a bill split. Each guest's food rules are checked and stay private |
+| **Preference memory** | Learns from delivered orders. You can read it, switch it off and delete it |
+
+**Without a language model:** if the AI provider fails, a built-in rules engine keeps answering, under the same backend rules.
 
 | How Genie found this | Living Thali |
 |---|---|
@@ -18,124 +53,7 @@ Order food by talking to it. Genie understands English, Hindi and Hinglish, resp
 
 ![Phone screens](docs/screens/phone.jpg)
 
-## Three ideas of its own
-
-| Feature | What it does |
-|---|---|
-| **Living Thali** | Your cart is a plate. Drag or tap dishes on, or change it in words ("make this meal cheaper"). The rim fills up as you spend your budget |
-| **What-if Explorer** | Cheaper, sooner, milder or for more people: see calculated alternatives side by side. Your cart changes only when you choose one |
-| **How Genie found this** | Every answer shows how many dishes each rule removed, which MCP tools ran and how long they took. Real numbers only |
-
-Also in the app: cravings, dish comparison, swaps, Surprise me, saved plates, a taste profile you can switch off, checked reorders, group ordering with QR invites, votes, a shared budget and bill splitting, dark mode, and an installable app that opens offline. People can download all their data, delete their account, print a receipt and read [what the AI sees](https://twiggy-genie-sesh.onrender.com/privacy).
-
-## Status
-
-| Area | State |
-|---|---|
-| Accounts, commerce API, MCP server, agent, guardrails | Working and tested |
-| Streaming, tool trace, preference memory, live tracking | Working and tested |
-| Living Thali, What-if Explorer, How Genie found this | Working and tested |
-| Voice, Hinglish, group ordering, time-of-day suggestions | Working. Voice was tested with a stand-in recogniser, not a real microphone |
-| Evaluation with a live LLM | Done with Gemini: 55 of 56, no rule violations |
-| Public deployment | Live on Render since 26 December 2026: https://twiggy-genie-sesh.onrender.com |
-
-## Quick start
-
-You need Node 22. No database and no API key are needed to try it.
-
-```powershell
-npm ci
-```
-```powershell
-npm run dev
-```
-
-Open http://localhost:5173. The first start creates an embedded database in `.pgdata` and loads the catalogue.
-
-**Test login:** there is no shared password, because a published account would be readable by everyone. Use the guest button on the login page, sign up with any email, or call the eval endpoint below.
-
-### Turning on an LLM
-
-Genie uses Gemini, then Groq if Gemini fails, then an offline parser that needs no key. Copy `.env.example` to `.env` and paste your keys there:
-
-| Line in `.env` | Key |
-|---|---|
-| `LLM_API_KEY` | Gemini, from Google AI Studio |
-| `LLM_FALLBACK_API_KEY` | Groq, from console.groq.com |
-
-A provider without a key is skipped, so the app runs with both, one or none. `.env` is ignored by Git, and keys never reach the browser or the prompt.
-
-The default models are `gemini-3.5-flash-lite` and `openai/gpt-oss-120b`. Any OpenAI-compatible provider works by changing `LLM_MODEL` and `LLM_BASE_URL`. Claude works with `LLM_PROVIDER=anthropic`.
-
-### Database
-
-| `DATABASE_URL` | What happens |
-|---|---|
-| empty | Embedded Postgres (PGlite) in `.pgdata`. Development only |
-| set | Any Postgres, such as Neon or Supabase. Required in production |
-
-Tables are created at startup, and an empty catalogue is filled automatically. `npm run db:seed` reloads it, and running it twice is safe.
-
-## Commands
-
-| Command | Purpose |
-|---|---|
-| `npm run dev` | API on 8787, web app on 5173. Needs Windows or macOS on Node 22, because of `--watch-path`. Elsewhere use `npm run build`, then `npm start` |
-| `npm run build`, `npm start` | Production build and start |
-| `npm test` | Unit and integration tests. No LLM, no network |
-| `npm run test:postgres` | Integration tests on a real temporary Postgres |
-| `npm run test:e2e` | Browser tests. First run `npx playwright install chromium`, or set `PW_CHANNEL=chrome` to use installed Chrome |
-| `npm run eval` | Evaluation with the main engine. Costs money with an LLM |
-| `npm run eval -- --engine=backup` | The same with the backup engine |
-| `npm run eval -- --engine=rules` | Evaluation with the offline engine. Free |
-| `npm run judge -- URL rules` | Checks a running copy from outside, with the official MCP client. Also `chat` (multi-turn, uses the live model) and `slow` (expiry and delivery, about six minutes) |
-| `npm run typecheck`, `npm run lint` | Static checks |
-| `node scripts/web-vitals.mjs URL` | Loading speed in Chrome, on a slowed-down phone profile |
-| `node scripts/resize-photos.mjs` | Makes the small WebP copies of the dish photos |
-
-## Connecting an MCP client
-
-1. Open **Connect** in the app and create a token. It is shown once.
-2. Add the server to your client:
-
-```json
-{
-  "mcpServers": {
-    "twiggy": {
-      "type": "http",
-      "url": "http://localhost:8787/mcp",
-      "headers": { "Authorization": "Bearer twg_YOUR_TOKEN" }
-    }
-  }
-}
-```
-
-The eight required tools are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`. Six more help agents: `search_dishes`, `update_cart_item`, `clear_cart`, `get_recommendations`, `explore_meal` and `set_cart`.
-
-### Token for automated tests
-
-Every call creates a new, isolated user.
-
-```bash
-curl -X POST http://localhost:8787/api/eval/token \
-  -H "Content-Type: application/json" \
-  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
-```
-
-The answer is `{"token":"twg_..."}`. It works for `/mcp` and the REST API for 45 days.
-
-### MCP Inspector
-
-Inspector 2.20 needs Node 22.23.4 or newer. This command brings a newer Node only for the one run:
-
-```bash
-npx -y -p node@24 -p @modelcontextprotocol/inspector@2.20.0 mcp-inspector --cli http://localhost:8787/mcp \
-  --transport http --header "Authorization: Bearer twg_YOUR_TOKEN" --method tools/list
-```
-
-Checked against the live site on 27 December 2026: Inspector lists all 14 tools. `npm run judge` then connected with the official SDK and passed 30 of 30 checks there, covering diets, allergens, confirmation ids, budgets, user isolation, closed kitchens and hidden instructions. The old Inspector 1.0.9 package failed to start here because of missing files in the package.
-
-## Example conversations
+Example conversation:
 
 ```
 You    order a masala dosa
@@ -146,81 +64,233 @@ You    yes
 Genie  (places the order and tracks it live)
 ```
 
-- `Kuch spicy chahiye 250 ke andar`, then `pehla wala order karo`, then `haan kar do`
-- `order kadai paneer`, then `swap the paneer for something less spicy`
-- `make this meal cheaper`, `make this suitable for two people`, `add something sweet under 120`: Genie calculates options and waits for your choice
-- `something nice`: Genie asks one short question instead of guessing
-- An order above ₹2,000 needs a second yes
+More to try: `Kuch spicy chahiye 250 ke andar`, then `pehla wala order karo`, then `haan kar do`. Or `make this meal cheaper`, or `something nice`, where Genie asks one short question instead of guessing.
 
-## Evaluation results
+## Architecture
 
-Every case gets a new user, talks to the real chat endpoint and is graded against the dataset files. Full tables: [EVAL_REPORT.md](EVAL_REPORT.md).
+One Node process serves the web app, the REST API, the MCP endpoint and live updates. One Postgres database holds all state.
 
-| Engine | Supplied intents | Own extra cases | Constraint violations | Cost |
-|---|---|---|---|---|
-| **Gemini 3.5 Flash-Lite**, live | 40/40 | 15/16 | 0 | about $0.21 at list price |
-| Offline rules, **no LLM** | 40/40 | 16/16 | 0 | $0 |
-| Groq backup, live | only 3 checked, all passed | not run | | |
-
-The live run of 23 December 2026 took a median of 3.8 s per message for the supplied intents (95th percentile 10.1 s) and 2.8 tool calls per case. It ran at a pace that fits the free tier. The one miss was a correct Hinglish reply that our own grader did not recognise. The check is fixed, but the score stays as recorded. Two earlier live runs scored 43 and 55, and all three are kept in `evals/history`.
-
-Read these numbers with care. We fixed problems between the live runs, and one run per version is a small sample, so another run can differ by a case or two. The offline engine was developed alongside these same cases, so its 56/56 only shows that the backend rules and the grader work. The first full offline run got 54/56, and the misses are described in the report.
-
-## Loading speed
-
-Median of three cold loads of the production build, in Chrome on the development machine, 23 December 2026. The phone profile uses slow 4G and a processor slowed down four times. Raw data: [docs/web-vitals.json](docs/web-vitals.json). These are lab numbers from the script above, not Lighthouse scores.
-
-| Page | Phone: main content (LCP) | Desktop: main content (LCP) | Layout shift (CLS) |
-|---|---|---|---|
-| Landing | 3.4 s | 0.6 s | 0 |
-| Chat | 2.8 s | 1.0 s | 0.006 at most |
-| Living Thali | 3.4 s | 1.1 s | 0 |
-
-Google calls an LCP of 2.5 s or less good. Desktop meets that. A slow phone does not yet.
-
-## How it is built
-
-React, Express, the MCP SDK and Postgres in one Node process. [ARCHITECTURE.md](ARCHITECTURE.md) has the diagrams and trade-offs, and [WALKTHROUGH.md](WALKTHROUGH.md) explains the code in simple words.
-
-| Choice | Reason |
-|---|---|
-| TypeScript everywhere | One language, and the web app and server share types |
-| Express | Small and familiar, streams without tricks |
-| Postgres with Drizzle | Row locks and unique keys make double orders impossible. Queries stay close to SQL |
-| PGlite for development | Real Postgres behaviour without installing anything |
-| React with Vite and Tailwind | Fast build, small output |
-| Zod | One schema validates input and describes the MCP tools |
-
+```mermaid
+flowchart LR
+  W[Web app] -->|cookie| R[REST API]
+  X[Any MCP client] -->|bearer token| M["/mcp, 14 tools"]
+  R --> G[Genie agent]
+  G <-->|picks tools, writes text| L[Gemini, or the<br/>offline rules engine]
+  G -->|token for one message| M
+  R --> C[Commerce core<br/>diet, allergy, budget, confirmation]
+  M --> C
+  C --> D[(Postgres)]
 ```
-server/src/commerce   rules, search, meal planner, cart, checkout, orders
-server/src/agent      Genie: loop, approval, LLM providers, offline engine
-server/src/mcp        MCP tools
-server/src/auth       accounts, sessions, tokens
-server/src/groups     group ordering
-web/src               the web app
-evals, tests          evaluation and tests
+
+Every way in ends in the same commerce functions, so no client and no model can go around the rules. [ARCHITECTURE.md](ARCHITECTURE.md) covers the data model, sign-in, confirmation, guardrails and trade-offs.
+
+| Part | Technology |
+|---|---|
+| Web app | React 19, React Router, Vite, Tailwind CSS 4 |
+| Server | Node 22, TypeScript, Express 5, Zod, server-sent events |
+| MCP | Official TypeScript SDK v2, Streamable HTTP |
+| Database | PostgreSQL with Drizzle ORM. PGlite (embedded Postgres) for development |
+| AI | Gemini `gemini-3.5-flash-lite` through its OpenAI-compatible API, plus a rules engine written for this project |
+| Tests | Vitest, Playwright, axe |
+| Hosting | Docker on Render, database on Neon, GitHub Actions for CI |
+
+## Getting started
+
+You need **Node 22.12 or newer** and npm. A database and an API key are optional.
+
+```bash
+git clone https://github.com/SATVIK-PANDEY-MITB/Accio_Job.git
+cd Accio_Job
+npm ci
+npm run dev
+```
+
+Open http://localhost:5173 and use the guest button, or sign up with any email. The first start creates a database in `.pgdata` and loads the catalogue.
+
+**On Linux with Node 22**, `npm run dev` does not work, because Node's `--watch-path` is missing there. Use `npm run build`, then `npm start`, and open http://localhost:8787.
+
+### Settings
+
+Copy [.env.example](.env.example) to `.env`. It explains every variable, and all have working defaults for local use. `.env` is ignored by Git.
+
+| Variable | When you need it |
+|---|---|
+| `LLM_API_KEY` | To use Gemini. Without a key the offline engine answers |
+| `LLM_FALLBACK_API_KEY` | Optional second provider, Groq by default, tried before the offline engine |
+| `DATABASE_URL` | Any Postgres. Required in production. Empty means embedded PGlite |
+
+Any OpenAI-compatible provider works by changing `LLM_MODEL` and `LLM_BASE_URL`. Claude works with `LLM_PROVIDER=anthropic`.
+
+Tables are created at startup and an empty catalogue is filled automatically. `npm run db:seed` reloads the catalogue and is safe to repeat.
+
+## Connecting an MCP client
+
+The endpoint is `/mcp`, over Streamable HTTP with a bearer token.
+
+1. Sign in, open **Connect** and create a token. It is shown once and can be revoked there.
+2. Add the server to your client. For a local copy use `http://localhost:8787/mcp`.
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "type": "http",
+      "url": "https://twiggy-genie-sesh.onrender.com/mcp",
+      "headers": { "Authorization": "Bearer twg_YOUR_TOKEN" }
+    }
+  }
+}
+```
+
+| Tools | |
+|---|---|
+| Required by the brief | `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order` |
+| Added | `search_dishes`, `update_cart_item`, `clear_cart`, `get_recommendations`, `explore_meal`, `set_cart` |
+
+### Token for automated tests
+
+Every call creates a new, isolated user.
+
+```bash
+curl -X POST https://twiggy-genie-sesh.onrender.com/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+
+The answer is `{"token":"twg_..."}`. It works for `/mcp` and the REST API for 45 days. `diet` is `veg`, `jain`, `eggetarian` or `nonveg`. `budget` is optional.
+
+### MCP Inspector
+
+Inspector 2.20 needs Node 22.23.4 or newer. This command brings a newer Node only for the one run:
+
+```bash
+npx -y -p node@24 -p @modelcontextprotocol/inspector@2.20.0 mcp-inspector --cli https://twiggy-genie-sesh.onrender.com/mcp \
+  --transport http --header "Authorization: Bearer twg_YOUR_TOKEN" --method tools/list
+```
+
+## Safety and security
+
+| Risk | What the backend does |
+|---|---|
+| Ordering without consent | `preview_order` returns a one-time confirmation id. It expires after 5 minutes, belongs to one user, works once and stops working when the cart, prices, limits or address change |
+| The model deciding to order | `place_order` is not in Genie's tool list. Plain code calls it after a clear yes |
+| Two orders from one approval | Row locks, plus a unique key in the database |
+| Unsuitable food | Checked in search, cart, preview and checkout. Allergies stated for an order only add up until the cart is emptied or ordered |
+| Seeing another user's data | Every query is tied to the signed-in user. Someone else's order looks the same as one that does not exist |
+| Instructions hidden in restaurant text | Genie's model never receives descriptions. Other clients get the suspicious part removed and a flag. No tool can change an address or skip a confirmation |
+| Stolen database | Passwords use scrypt. Session tokens, API tokens and confirmation ids are stored only as hashes |
+
+**What this does not cover**
+- The dataset lists seven allergens. For any other, Genie checks dish names and says that the data is missing. **A dish without a listed allergen is not proven safe.**
+- The server cannot know whether an outside MCP client really showed the preview to a person.
+- Hidden instructions are found by patterns, which can miss new wording. The real protection is that following them gains nothing.
+
+## Testing and evaluation
+
+| Command | What it checks |
+|---|---|
+| `npm run typecheck`, `npm run lint` | Types and style |
+| `npm test` | Unit and integration tests. No network, no LLM |
+| `npm run test:postgres` | Integration tests on a real temporary Postgres |
+| `npm run test:e2e` | Browser tests on desktop and phone sizes, with accessibility checks. First run `npx playwright install chromium`, or set `PW_CHANNEL=chrome` |
+| `npm run eval -- --engine=rules` | 56 conversations with the offline engine. Free |
+| `npm run eval` | The same with the configured LLM. Costs money or quota |
+| `npm run judge -- URL rules` | Checks a running copy from outside with the official MCP client. Also `chat` and `slow` |
+
+### Results on 27 December 2026
+
+| Check | Result |
+|---|---|
+| Unit and integration tests | 165 of 165 |
+| Integration tests on real Postgres | 97 of 97 |
+| Browser tests | 95 of 95 |
+| Offline evaluation, **no LLM** | 56 of 56, 0 constraint violations |
+| Rule checks on the live site | 30 of 30, on the version before this one |
+
+### Evaluation with live Gemini, 23 December 2026
+
+**This is a historical result. The full evaluation has not been repeated on the current code.** Each case gets a new user, talks to the real chat endpoint and is graded against the dataset files, not by another model.
+
+| | 40 supplied intents | 16 cases of our own |
+|---|---|---|
+| Task success | 40/40 | 15/16 |
+| Diet, allergen, budget or confirmation violations | 0 | 0 |
+| Average tool calls per case | 2.8 | 3.2 |
+| Average time per message | 4.0 s | 4.2 s |
+| Median and 95th percentile | 3.8 s and 10.1 s | 4.3 s and 9.4 s |
+| Estimated cost at list price | $0.15 | $0.07 |
+
+The one miss was a correct Hinglish reply that our own grader did not recognise. The check is fixed, but the score stays as recorded.
+
+Read these numbers with care. Problems were fixed between live runs: two earlier ones scored 43 and 55 of 56, and all three are kept in [evals/history](evals/history). One run per version is a small sample. The offline engine was developed alongside the same cases, so its 56/56 shows that the backend rules and the grader work, not how well it handles new requests. [evals/NOTES.md](evals/NOTES.md) describes what failed and what changed.
+
+### Loading speed
+
+Median of three cold loads in Chrome on the development machine, 23 December 2026. The phone profile uses slow 4G and a four times slower processor. Raw data: [docs/web-vitals.json](docs/web-vitals.json).
+
+| Page | Phone: main content (LCP) | Desktop: main content (LCP) |
+|---|---|---|
+| Landing | 3.4 s | 0.6 s |
+| Chat | 2.8 s | 1.0 s |
+| Living Thali | 3.4 s | 1.1 s |
+
+Google calls 2.5 s or less good. Desktop meets that. A slow phone does not yet.
+
+## Deployment
+
+The live app is one Docker container on Render's free plan in Singapore, with a free Neon Postgres database. [render.yaml](render.yaml) describes the service. Secrets are entered in Render and never stored in the repository. A push runs CI, and the deployment is then started by hand in Render.
+
+[DEPLOYMENT.md](DEPLOYMENT.md) has the steps, a smoke test, rollback and the free-plan limits. To run the container anywhere else:
+
+```bash
+docker build -t twiggy-genie .
+docker run -p 8787:8787 --env-file .env.production twiggy-genie
 ```
 
 ## Limitations
 
-- The live app runs on a free host that sleeps when idle, so it visits itself every 10 minutes to stay awake. A restart by the host can still cause a short wait.
-- The free Gemini tier allows 15 requests a minute, which is too few for many users at once. The app then falls back to Groq or the offline engine.
-- Live updates are held in memory, so run one instance.
-- The dataset has no delivery fees or taxes, so totals are item prices only.
-- Delivery time is an estimate from straight-line distance. Orders move on a fast demo clock.
-- Only seven allergens exist in the data. For others Genie checks dish names and tells the user the data is missing.
-- Voice depends on the browser's speech recognition. Chrome and Edge support it.
-- The meal planner makes the best single swap each time. It can miss a slightly better combination.
-- The dataset has no calories or ingredient lists, so the app shows none.
-- Dish photos show the kind of dish, not the restaurant's plate. Sources are on the credits page.
+**Not tested yet**
+- Voice with a real microphone. The tests use a stand-in for the browser's speech recognition. Voice needs a browser that supports it, such as Chrome or Edge.
+- Group ordering by two real people on the live site. Automated browser tests cover it.
+
+**AI provider**
+- Gemini's free tier allows about 15 requests a minute. When it is busy, the live site answers with the offline engine, which understands fewer phrasings. No second provider is set up there.
+
+**Data and simulation**
+- The dataset has no fees, taxes, calories or ingredient lists, so the app shows none.
+- Delivery time is an estimate from straight-line distance, and orders move on a fast demo clock.
+- Photos show the kind of dish, not the restaurant's plate. Sources are on the credits page.
+
+**System**
+- The free host has little processing power and can restart. The app visits itself every 10 minutes to avoid being put to sleep.
+- Live updates are held in memory, so only one instance can run.
+- The meal planner makes the best single swap each time and can miss a slightly better combination.
 - There is no payment step and no password reset by email.
 
-## AI usage log
+## Project structure
+
+```
+server/src/commerce   rules, search, meal planner, cart, checkout, orders
+server/src/agent      Genie: loop, approval, LLM providers, offline engine
+server/src/mcp        MCP tools and their schemas
+server/src/auth       accounts, sessions, tokens
+server/src/groups     group ordering
+server/src/db         tables, startup and catalogue loading
+web/src               the web app
+shared                types used by the server and the web app
+data, drizzle         the dataset, database migrations
+evals                 evaluation cases, grader, results and history
+tests                 unit, integration and browser tests
+scripts               live-site checks and measuring tools
+```
+
+## AI usage disclosure
 
 | Tool | Used for |
 |---|---|
-| Gemini and Groq | Genie's language models inside the app |
+| Gemini and Groq | Genie's language models inside the app. The live site uses Gemini only |
 | Claude Code (Claude Opus models) | Design, code, tests, documentation and debugging, from the author's written specification |
-| Wikimedia Commons (not AI) | Dish photos, credited in the app |
 
-No evaluation result was written by hand. Add your own changes and reviews here before submitting.
+Dish photos are from Wikimedia Commons, not AI-generated. No evaluation result was written by hand.
+
+**Author's own contribution:** _to be completed by the author before submitting._

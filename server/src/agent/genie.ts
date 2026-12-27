@@ -1,4 +1,5 @@
-import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import { Client, StreamableHTTPClientTransport, type JsonSchemaType, type JsonSchemaValidator, type jsonSchemaValidator } from '@modelcontextprotocol/client';
+import { AjvJsonSchemaValidator } from '@modelcontextprotocol/client/validators/ajv';
 import { and, asc, desc, eq, exists, gte, ilike, or } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -103,6 +104,21 @@ export const amountsIn = (text: string): number[] => [...text.matchAll(/₹\s?(\
 
 const CHANGES_CART = new Set(['add_to_cart', 'update_cart_item', 'set_cart', 'clear_cart']);
 
+/**
+ * The client checks every tool result against the tool's schema. Compiling the schemas takes longer than the search itself,
+ * and each message has its own client, so the compiled checks are shared. They hold no user data.
+ */
+const ajv = new AjvJsonSchemaValidator();
+const compiled = new Map<string, JsonSchemaValidator<unknown>>();
+export const sharedValidator: jsonSchemaValidator = {
+  getValidator<T>(schema: JsonSchemaType) {
+    const key = JSON.stringify(schema);
+    let check = compiled.get(key);
+    if (!check) compiled.set(key, (check = ajv.getValidator(schema)));
+    return check as JsonSchemaValidator<T>;
+  },
+};
+
 /** One user message, from connecting to MCP to the final reply. */
 class Turn {
   text = '';
@@ -110,7 +126,7 @@ class Turn {
   trace: TraceEntry[] = [];
   usage = { inputTokens: 0, outputTokens: 0, llmCalls: 0 };
   engineUsed = 'state-machine';
-  private client = new Client({ name: 'genie-agent', version: '1.0.0' });
+  private client = new Client({ name: 'genie-agent', version: '1.0.0' }, { jsonSchemaValidator: sharedValidator });
   private tokenId = '';
   private cart!: CartView;
   private facts: TextFacts;

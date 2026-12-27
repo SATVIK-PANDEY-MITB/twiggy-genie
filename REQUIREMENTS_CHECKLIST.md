@@ -10,7 +10,7 @@
 | Profile, several allergens, default budget | Done | `auth/users.ts`, `Account.tsx` | `rest.test.ts` "validates and stores the profile" |
 | Order history, isolation between users | Done | `commerce/orders.ts` | `guardrails.test.ts` "keeps orders private", `people.spec.ts` |
 | MCP tokens: create and revoke | Done | `auth/users.ts`, `Connect.tsx` | `rest.test.ts`, `people.spec.ts` |
-| Validation, rate limiting | Done | `app.ts` | Production start: 10 of 40 logins refused at a limit of 30 |
+| Validation, rate limiting | Done | `app.ts` | `rest.test.ts` "counts rate limits per visitor, not per proxy" |
 | `POST /api/eval/token` | Done | `createEvalToken` | `mcp.test.ts` "gives every call its own user" |
 | **M2** Dataset seeded, original ids | Done | `db/seed.ts` | `mcp.test.ts` "has 120 restaurants, 3,000 dishes and six cities" |
 | Search, menus, cart, preview, checkout, tracking, cancel | Done | `commerce/*` | `mcp.test.ts`, `rest.test.ts` |
@@ -22,7 +22,7 @@
 | Second confirmation above ₹2,000 | Done | `secondConfirmationReasons` | `mcp.test.ts`, `checkout.spec.ts` |
 | **M4** Agent uses MCP, several steps and turns | Done | `agent/genie.ts` | `agent.test.ts` |
 | Works well with a live LLM | Done with Gemini | `agent/llm.ts` | [EVAL_REPORT.md](EVAL_REPORT.md). The Groq backup passed 3 real chats only |
-| **M5** Diet, allergens, budget | Done | `guardrails.ts` | `guardrails.test.ts`, 0 violations in the offline evaluation |
+| **M5** Diet, allergens, budget | Done | `guardrails.ts` | `guardrails.test.ts`, including "keeps an allergy stated for the order", 0 violations in the offline evaluation |
 | Prompt injection | Done | `untrusted.ts` | "strips injections from every flagged restaurant" |
 | **M6** `npm run eval`, JSON and Markdown | Done | `evals/` | [EVAL_REPORT.md](EVAL_REPORT.md) |
 | At least 25 intents end to end | Done offline | `evals/run.ts` | 40/40, no LLM |

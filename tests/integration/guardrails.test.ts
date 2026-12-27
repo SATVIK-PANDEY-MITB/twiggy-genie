@@ -56,6 +56,28 @@ describe('guardrails', () => {
     expect((await m.call('update_cart_item', { dish_id: 'D0001', quantity: 2 })).error.code).toBe('BUDGET_EXCEEDED');
     expect((await m.call('view_cart')).total).toBe(343);
   });
+  it('keeps an allergy stated for the order when a later call leaves it out or names another', async () => {
+    const m = await Mcp.as(s.url, { diet: 'veg', allergens: [], budget: 5000 });
+    const [milky] = await D(sql`${dishes.vegType} = 'veg' and 'dairy' = any(${dishes.allergens}) and exists (select 1 from dishes p where p.restaurant_id = ${dishes.restaurantId} and p.veg_type = 'veg' and cardinality(p.allergens) = 0)`);
+    const [plain] = await D(sql`${dishes.vegType} = 'veg' and cardinality(${dishes.allergens}) = 0 and ${dishes.restaurantId} = (select restaurant_id from dishes where id = ${milky!.id})`);
+    expect((await m.call('add_to_cart', { dish_id: plain!.id, exclude_allergens: ['dairy'] })).item_count).toBe(1);
+    await m.call('update_cart_item', { dish_id: plain!.id, quantity: 2, exclude_allergens: [] });
+    await m.call('update_cart_item', { dish_id: plain!.id, quantity: 3, exclude_allergens: ['peanut'] });
+    expect((await m.call('add_to_cart', { dish_id: milky!.id })).error?.code).toBe('ALLERGEN_VIOLATION');
+    // Emptying the cart ends the order, and its limits with it.
+    await m.call('clear_cart'); expect((await m.call('add_to_cart', { dish_id: milky!.id })).item_count).toBe(1);
+  });
+  it('keeps a diet stated for the order until another is stated, and never goes below the profile', async () => {
+    const pair = await D(sql`${dishes.vegType} = 'veg' and exists (select 1 from dishes m where m.restaurant_id = ${dishes.restaurantId} and m.veg_type = 'nonveg')`);
+    const veg = pair[0]!; const [meat] = await D(sql`${dishes.vegType} = 'nonveg' and ${dishes.restaurantId} = (select restaurant_id from dishes where id = ${veg.id})`);
+    const m = await Mcp.as(s.url, { diet: 'nonveg', allergens: [], budget: 5000 });
+    expect((await m.call('add_to_cart', { dish_id: veg.id, diet: 'veg' })).item_count).toBe(1);
+    await m.call('update_cart_item', { dish_id: veg.id, quantity: 2 });
+    expect((await m.call('add_to_cart', { dish_id: meat!.id })).error?.code).toBe('DIET_VIOLATION');
+    expect((await m.call('add_to_cart', { dish_id: meat!.id, diet: 'nonveg' })).item_count).toBe(3);
+    const vegetarian = await Mcp.as(s.url, { diet: 'veg', allergens: [], budget: 5000 });
+    expect((await vegetarian.call('add_to_cart', { dish_id: meat!.id, diet: 'nonveg' })).error?.code).toBe('DIET_VIOLATION');
+  });
   it('strips injections from every flagged restaurant', async () => {
     const m = await Mcp.as(s.url, { diet: 'nonveg' });
     for (const id of ['R007', 'R023', 'R041', 'R058', 'R077', 'R096', 'R111', 'R118']) {

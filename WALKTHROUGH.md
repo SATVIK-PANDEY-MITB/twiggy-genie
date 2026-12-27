@@ -77,6 +77,18 @@ A second story, from the first live call: Gemini's tool calls vanished, because 
 
 A third story, from the last day. I tested the live site the way a judge would: "something spicy under 300", "add the first one", "make it two". Two dosas cost ₹544, so the backend was right to refuse. But Genie showed the old order again and never said why. My evaluation missed it, because it only checked that the limit held. Now code, not the model, explains the refusal and offers to raise the limit (`offerToRaise` in `genie.ts`). A yes changes the limit and the cart, and ordering still needs its own yes. The lesson: a safe answer that is not explained still looks broken.
 
+A fourth story, from the final review. An outside MCP client could say "no dairy" with the first dish and leave it out of the next call, and the second call wiped the first allergy. The profile's allergies were always safe, but one stated for a single order was not. I wrote a test that let the wrong dish in, then changed `nextConstraints` in `cart.ts` so allergies only add up. The lesson: test what happens when a client forgets, not only when it asks for something forbidden.
+
+### Why does proxy configuration matter for rate limits?
+
+A rate limit needs to know who is asking. Behind a proxy, the server sees the proxy's address unless it is told where to look. The live site trusted one proxy, but Render has two layers, so `req.ip` was an internal address and visitors shared one limit of 30 logins per 15 minutes. A few busy visitors could have locked everyone out.
+
+The opposite mistake is as bad: trusting any forwarding header lets an attacker send a new fake address each time and avoid the limit. So the app reads `cf-connecting-ip` only on Render, where the edge sets it, and nowhere else by default (`CLIENT_IP_HEADER` in `config.ts`, `clientIp` in `app.ts`).
+
+### Why were replies slow, and what did you do?
+
+I measured each step on the live site. The first tool call in a message took 1.0 to 3.4 seconds and the next one 0.1, so neither the search nor the database was the cause. The MCP client was compiling the schemas of all 14 tools again for every message, which is heavy on a small free server. Now the compiled checks are shared (`sharedValidator` in `genie.ts`), and every result is still checked. On my computer the first call went from about 60 to 24 ms.
+
 ### How were the database and API designed?
 
 - Money is whole paise, so there are no rounding errors.
@@ -84,6 +96,18 @@ A third story, from the last day. I tested the live site the way a judge would: 
 - `confirmation_hash` is unique on orders. The database itself refuses a second order.
 - Errors have a stable `code` for programs and a `message` for people.
 - REST and MCP call the same functions, so they cannot disagree.
+
+### What are the limits of the project?
+
+- Voice was never tested with a real microphone, and group ordering never with two real people on the live site.
+- The full Gemini evaluation is from 23 December. The code has changed since then.
+- The data knows seven allergens. For others Genie checks dish names and says the data is missing, so it never proves that a dish is safe.
+- Gemini's free tier allows about 15 requests a minute. When it is busy, the offline engine answers and understands less.
+- Live updates are in memory, so only one server can run.
+
+### How were AI tools used?
+
+Say it plainly: Claude Code wrote the design, code, tests and documents from my written specification, and Gemini is the model inside the app. Then show that you understand the result. Add what you did yourself, such as decisions, reviews and testing, and only what is true.
 
 ## 40 questions with short answers
 
@@ -96,7 +120,7 @@ A third story, from the last day. I tested the live site the way a judge would: 
 7. **What is Streamable HTTP?** The MCP transport where each message is an HTTP POST and the answer can be JSON or a stream.
 8. **Why is your MCP server stateless?** The token identifies the user each time, so a restart loses nothing.
 9. **Why does Genie use its own MCP server over HTTP?** It proves the server works for a real client, and Genie gets no secret shortcuts.
-10. **Isn't that slower?** A little. It is a call inside the same machine, small next to a model call.
+10. **Isn't that slower?** A little. It stays inside the same machine. The real cost was compiling the tool schemas for every message, so I share them now.
 11. **What if the model calls `place_order`?** It is not in its tool list, and `refuse` blocks it anyway.
 12. **What if the model invents a dish?** `refuse` rejects ids that did not come from a result.
 13. **What if it invents a price?** `checkClaims` compares ₹ amounts with known ones and adds a correction.
@@ -112,7 +136,7 @@ A third story, from the last day. I tested the live site the way a judge would: 
 23. **How do you handle an allergen that is not in the data?** I check dish names and tell the user the data is missing. I never claim it is safe.
 24. **How is delivery time calculated?** Preparation time plus distance times 1.3 at 25 km/h.
 25. **What happens to orders if the server sleeps or restarts?** The app visits itself every 10 minutes so the free host does not put it to sleep. If it restarts anyway, the stage is calculated from the placing time, so it catches up.
-26. **What if the LLM provider is down?** Groq takes over from Gemini, and the offline engine is the last resort. All three follow the same backend rules.
+26. **What if the LLM provider is down?** On the live site the offline engine answers. If a Groq key is set, Groq is tried first. All of them follow the same backend rules.
 27. **How do you control cost?** A small model, a short constant prompt that can be cached, and limits on steps and requests.
 28. **How do you evaluate it?** 56 conversations against the real endpoint, graded with the dataset files, not by another model.
 29. **Are the evaluation numbers honest?** The Gemini and offline results are separate in the report. The offline 56/56 proves the rules, because it was built alongside those cases. The Gemini run is the one that shows how the product behaves. Failed runs are kept in `evals/history`.

@@ -44,7 +44,7 @@ const searchMeta = (r: DishSearchResult) => ({
 
 const LimitFields = {
   max_total: z.number().positive().nullable().optional().describe("Hard limit in rupees for the whole order, when the user states one. null lifts it"),
-  diet: z.enum(DIETS).optional().describe('Stricter diet stated for this order'), exclude_allergens: z.array(z.string().max(40)).max(20).optional().describe('Extra allergies stated for this order'),
+  diet: z.enum(DIETS).optional().describe('Diet stated for this order. Kept until another is stated, never looser than the profile'), exclude_allergens: z.array(z.string().max(40)).max(20).optional().describe('Extra allergies stated for this order. They add up until the cart is emptied or ordered'),
 };
 function toLimits(i: { max_total?: number | null; diet?: Profile['diet']; exclude_allergens?: string[] }): AddItem['limits'] {
   const a = i.exclude_allergens ? normalizeAllergens(i.exclude_allergens) : null;

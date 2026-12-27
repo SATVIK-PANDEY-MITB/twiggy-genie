@@ -1,6 +1,6 @@
 # Project state
 
-Last updated 23 December 2026.
+Last updated 27 December 2026.
 
 ## Done
 
@@ -12,17 +12,17 @@ Last updated 23 December 2026.
 - Unit, integration, real-Postgres and browser tests. Offline evaluation
 - Dockerfile, CI workflow, Render blueprint, documentation
 
-## Last verified, 23 December 2026
+## Last verified, 23 December 2026 unless a row says otherwise
 
 | Check | Result |
 |---|---|
-| Unit and integration tests | 159 of 159, on 27 December |
-| Integration tests on real Postgres | 89 of 89 |
-| Browser tests, desktop and phone, light and dark | 87 of 89 on 27 December. Both misses were one morning-only colour, now fixed, and all 10 landing tests then passed |
+| Unit and integration tests | 165 of 165, on 27 December |
+| Integration tests on real Postgres | 97 of 97, on 27 December |
+| Browser tests, desktop and phone, light and dark | 95 of 95, on 27 December |
 | Judge check of the live site, rules | 30 of 30 on 27 December, on the Neon database |
 | Staying awake | Answered in 0.25 seconds after 18 minutes without visitors |
 | Live evaluation, Gemini | 55 of 56, no rule violations |
-| Offline evaluation | 56 of 56 |
+| Offline evaluation | 56 of 56, on 27 December |
 | GitHub Actions: checks, browser tests, Docker image | All passed on 25 December 2026 |
 | Production mode on a temporary Postgres | Started, restarted, one order from three simultaneous checkouts |
 
@@ -37,7 +37,7 @@ Last updated 23 December 2026.
 
 - `is_open` decides whether a restaurant takes orders. Hours only affect ranking.
 - A limit stated for an order is hard. The profile budget asks for a second yes.
-- Gemini (`gemini-3.5-flash-lite`) is the main model and Groq (`openai/gpt-oss-120b`) the backup, because the Groq account allows only 100 requests a day, the offline engine the last resort.
+- Gemini (`gemini-3.5-flash-lite`) is the main model with the offline engine as backup. Groq (`openai/gpt-oss-120b`) can be added in between. The live site has no Groq key.
 - The plate is a drawing of the cart row. No screen keeps its own copy.
 - The meal planner is arithmetic, not a language model, and it never relaxes diet or allergies.
 - `place_order` is hidden from the model. Code calls it after a clear yes.

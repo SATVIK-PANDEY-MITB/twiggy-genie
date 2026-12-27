@@ -39,6 +39,17 @@ describe('accounts', () => {
     expect((await fetch(`${s.url}/api/cart`, bearer)).status).toBe(401);
     expect((await b.req('/api/auth/login', 'POST', me)).status).toBe(401);
   });
+  it('counts rate limits per visitor, not per proxy', async () => {
+    const live = await startServer({ env: { RATE_LIMIT_ENABLED: 'true', CLIENT_IP_HEADER: 'cf-connecting-ip' } });
+    try {
+      const login = async (ip: string) => (await fetch(`${live.url}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': ip, 'x-forwarded-for': '10.0.0.1' }, body: '{}' })).status;
+      for (let i = 0; i < 30; i++) expect(await login('203.0.113.1')).toBe(400);
+      expect(await login('203.0.113.1')).toBe(429); expect(await login('203.0.113.2')).toBe(400);
+    } finally { await live.close(); }
+  });
+  it('treats a broken session cookie as logged out', async () => {
+    expect((await fetch(`${s.url}/api/cart`, { headers: { cookie: 'tg_session=%E0%A4%A' } })).status).toBe(401);
+  });
   it('requires login and blocks cross-site writes', async () => {
     expect((await new Browser(s.url).req('/api/cart')).status).toBe(401);
     const b = await Browser.guest(s.url);

@@ -202,7 +202,8 @@ function nextConstraints(current: CartConstraints, limits: AddItem['limits']): C
   if (!limits) return current;
   const next: CartConstraints = { ...current };
   if (limits.diet) next.diet = limits.diet;
-  if (limits.allergens) next.allergens = limits.allergens;
+  // Allergies only add up: a later call that leaves one out must not make the order less safe.
+  if (limits.allergens) next.allergens = [...new Set([...(current.allergens ?? []), ...limits.allergens])];
   if (limits.maxTotalPaise === null) delete next.maxTotalPaise; else if (limits.maxTotalPaise !== undefined) next.maxTotalPaise = limits.maxTotalPaise;
   return next;
 }

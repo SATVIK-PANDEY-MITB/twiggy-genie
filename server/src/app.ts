@@ -59,7 +59,9 @@ export function createApp({ db, config, genie }: AppDeps): Express {
   app.disable('x-powered-by');
   app.use(helmet({ contentSecurityPolicy: { useDefaults: true, directives: { 'img-src': ["'self'", 'data:'], 'style-src': ["'self'", "'unsafe-inline'"], 'upgrade-insecure-requests': isProd ? [] : null } }, strictTransportSecurity: isProd }));
 
-  const limiter = (windowMs: number, limit: number, key: (req: Request) => string | undefined = () => undefined) => rateLimit({ windowMs, limit, keyGenerator: (req) => key(req) ?? ipKeyGenerator(req.ip ?? ''), standardHeaders: 'draft-8', legacyHeaders: false, skip: () => !config.RATE_LIMIT_ENABLED, handler: () => { throw new AppError('RATE_LIMITED', 'Too many requests. Please wait a moment and try again.'); } });
+  // Behind Render's proxies `req.ip` is a proxy, so every visitor would share one limit.
+  const clientIp = (req: Request) => (config.CLIENT_IP_HEADER && req.get(config.CLIENT_IP_HEADER)) || (req.ip ?? '');
+  const limiter = (windowMs: number, limit: number, key: (req: Request) => string | undefined = () => undefined) => rateLimit({ windowMs, limit, keyGenerator: (req) => key(req) ?? ipKeyGenerator(clientIp(req)), standardHeaders: 'draft-8', legacyHeaders: false, skip: () => !config.RATE_LIMIT_ENABLED, handler: () => { throw new AppError('RATE_LIMITED', 'Too many requests. Please wait a moment and try again.'); } });
   // For the platform's frequent checks: no database call, so a serverless database can sleep.
   app.get('/api/live', (_req, res) => { res.json({ status: 'ok' }); });
   app.get('/api/health', async (_req, res) => {

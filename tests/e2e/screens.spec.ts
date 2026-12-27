@@ -4,7 +4,8 @@ import { ask, expect, noSideScroll, signIn, test } from './helpers.ts';
 const check = async (page: Parameters<typeof noSideScroll>[0], name: string) => {
   await noSideScroll(page);
   // Let entrance animations finish: half-faded text would be measured as low contrast.
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+  // Asked again and again, because the `finished` promise of an animation on a changing page sometimes never settles.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.effect?.getTiming().iterations === Infinity || a.playState !== 'running'));
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(violations.map((v) => `${name}: ${v.id} ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
 };
