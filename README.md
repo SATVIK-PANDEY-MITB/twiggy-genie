@@ -242,7 +242,7 @@ The live checks ran on commit `e6009cd`. They are a small sample, not the full e
 
 ### Evaluation with live Gemini
 
-55 of 56 conversations passed on 23 December 2026, with 0 diet, allergy, budget or confirmation violations: all 40 supplied intents and 15 of our own 16. Average reply 4.0 s, total cost about $0.22. It has not been repeated on the current code, and earlier runs scored lower. The [evaluation report](EVAL_REPORT.md) has the details, and [evals/history](evals/history) has every run.
+55 of 56 conversations passed on 23 December 2026, with 0 diet, allergy, budget or confirmation violations: all 40 supplied intents and 15 of our own 16. Average reply 4.0 s, total cost about $0.22. It has not been repeated on the current code. Two earlier runs, before fixes, scored 43 and 55. The [evaluation report](EVAL_REPORT.md) has the details, and [evals/history](evals/history) has every run.
 
 <details>
 <summary><b>Speed measurements</b></summary>
