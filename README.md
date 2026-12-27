@@ -205,7 +205,11 @@ npx -y -p node@24 -p @modelcontextprotocol/inspector@2.20.0 mcp-inspector --cli 
 | Integration tests on real Postgres | 97 of 97 |
 | Browser tests | 95 of 95 |
 | Offline evaluation, **no LLM** | 56 of 56, 0 constraint violations |
-| Rule checks on the live site | 30 of 30, on the version before this one |
+| Live site, rule checks with the official MCP client | 30 of 30 |
+| Live site, 14 chat messages with Gemini | All checks passed |
+| Live site, delivery stages and an expired approval | 3 of 3 |
+
+The live checks ran on commit `e6009cd`. They are a small sample, not the full evaluation below.
 
 ### Evaluation with live Gemini, 23 December 2026
 
@@ -223,6 +227,17 @@ npx -y -p node@24 -p @modelcontextprotocol/inspector@2.20.0 mcp-inspector --cli 
 The one miss was a correct Hinglish reply that our own grader did not recognise. The check is fixed, but the score stays as recorded.
 
 Read these numbers with care. Problems were fixed between live runs: two earlier ones scored 43 and 55 of 56, and all three are kept in [evals/history](evals/history). One run per version is a small sample. The offline engine was developed alongside the same cases, so its 56/56 shows that the backend rules and the grader work, not how well it handles new requests. [evals/NOTES.md](evals/NOTES.md) describes what failed and what changed.
+
+### Reply speed on the live site
+
+The same six chat messages were sent four times on 27 December 2026: twice before the tool schemas were compiled once instead of per message, and twice after.
+
+| Median | Before | After |
+|---|---|---|
+| First tool call in a message (11 samples each) | 1.8 s | 0.13 s |
+| Whole reply (12 samples each) | 4.7 s | 4.1 s |
+
+Most of a reply is spent waiting for Gemini, and that varies a lot: whole replies took 2.2 to 8.2 s afterwards. The first message after a restart still pays the compiling once, 2.8 s here.
 
 ### Loading speed
 

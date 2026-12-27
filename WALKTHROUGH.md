@@ -87,7 +87,7 @@ The opposite mistake is as bad: trusting any forwarding header lets an attacker 
 
 ### Why were replies slow, and what did you do?
 
-I measured each step on the live site. The first tool call in a message took 1.0 to 3.4 seconds and the next one 0.1, so neither the search nor the database was the cause. The MCP client was compiling the schemas of all 14 tools again for every message, which is heavy on a small free server. Now the compiled checks are shared (`sharedValidator` in `genie.ts`), and every result is still checked. On my computer the first call went from about 60 to 24 ms.
+I measured each step on the live site. The first tool call in a message took 1.0 to 3.4 seconds and the next one 0.1, so neither the search nor the database was the cause. The MCP client was compiling the schemas of all 14 tools again for every message, which is heavy on a small free server. Now the compiled checks are shared (`sharedValidator` in `genie.ts`), and every result is still checked. On my computer the first call went from about 60 to 24 ms. On the live site the median went from 1.8 to 0.13 seconds. Whole replies improved less, from 4.7 to 4.1 seconds, because most of that time is Gemini. It is a small sample, 12 messages before and 12 after.
 
 ### How were the database and API designed?
 

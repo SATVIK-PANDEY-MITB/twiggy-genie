@@ -15,7 +15,7 @@ One always-running Node 22 process, long HTTP responses (SSE) and outbound HTTPS
 
 Limits were read from the providers' documentation on 23 December 2026, so check them again.
 
-**Staying awake.** On Render the app visits its own `/api/live` every 10 minutes (`KEEP_AWAKE`, `server/src/awake.ts`). On 27 December the site answered in 0.25 seconds after 18 minutes without visitors. This is a workaround: it does not prevent restarts by Render, and it uses up to 744 of the 750 free hours, so run no other free service in the same workspace. A paid instance (`plan: 0.5c-512mb` in `render.yaml`) is the dependable option.
+**Staying awake.** On Render the app visits its own `/api/live` every 10 minutes (`KEEP_AWAKE`, `server/src/awake.ts`). On 27 December the site answered in 0.25 seconds after 18 minutes without visitors. This is a workaround: it does not prevent restarts by Render, and it uses up to 744 of the 750 free hours, so run no other free service in the same workspace. In a 31-day month only 6 hours are left for others, and when the hours run out Render stops every free service until the next month. A paid instance (`plan: 0.5c-512mb` in `render.yaml`) is the dependable option.
 
 ### Steps
 

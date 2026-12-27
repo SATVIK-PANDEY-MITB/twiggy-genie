@@ -19,7 +19,8 @@ Last updated 27 December 2026.
 | Unit and integration tests | 165 of 165, on 27 December |
 | Integration tests on real Postgres | 97 of 97, on 27 December |
 | Browser tests, desktop and phone, light and dark | 95 of 95, on 27 December |
-| Judge check of the live site, rules | 30 of 30 on 27 December, on the Neon database |
+| Judge check of the live site, commit `e6009cd` | Rules 30 of 30, chat and delivery all passed, on 27 December |
+| Visitor's own address used for rate limits | Confirmed live by hash. Faked headers were refused or ignored |
 | Staying awake | Answered in 0.25 seconds after 18 minutes without visitors |
 | Live evaluation, Gemini | 55 of 56, no rule violations |
 | Offline evaluation | 56 of 56, on 27 December |
