@@ -240,22 +240,9 @@ npx -y -p node@24 -p @modelcontextprotocol/inspector@2.20.0 mcp-inspector --cli 
 
 The live checks ran on commit `e6009cd`. They are a small sample, not the full evaluation below.
 
-### Evaluation with live Gemini, 23 December 2026
+### Evaluation with live Gemini
 
-**This is a historical result. The full evaluation has not been repeated on the current code.** Each case gets a new user, talks to the real chat endpoint and is graded against the dataset files, not by another model.
-
-| | 40 supplied intents | 16 cases of our own |
-|---|---|---|
-| Task success | 40/40 | 15/16 |
-| Diet, allergen, budget or confirmation violations | 0 | 0 |
-| Average tool calls per case | 2.8 | 3.2 |
-| Average time per message | 4.0 s | 4.2 s |
-| Median and 95th percentile | 3.8 s and 10.1 s | 4.3 s and 9.4 s |
-| Estimated cost at list price | $0.15 | $0.07 |
-
-The one miss was a correct Hinglish reply that our own grader did not recognise. The check is fixed, but the score stays as recorded.
-
-Read these numbers with care. Problems were fixed between live runs: two earlier ones scored 43 and 55 of 56, and all three are kept in [evals/history](evals/history). One run per version is a small sample. The offline engine was developed alongside the same cases, so its 56/56 shows that the backend rules and the grader work, not how well it handles new requests. [evals/NOTES.md](evals/NOTES.md) describes what failed and what changed.
+55 of 56 conversations passed on 23 December 2026, with 0 diet, allergy, budget or confirmation violations: all 40 supplied intents and 15 of our own 16. Average reply 4.0 s, total cost about $0.22. It has not been repeated on the current code, and earlier runs scored lower. The [evaluation report](EVAL_REPORT.md) has the details, and [evals/history](evals/history) has every run.
 
 <details>
 <summary><b>Speed measurements</b></summary>
@@ -341,7 +328,12 @@ scripts               live-site checks, measuring tools and the demo recorder
 | Gemini | Genie's language model in the live app |
 | Groq | Optional backup model. Tried in three chats, not used by the live app |
 
-**What the author did:** supplied the specifications and priorities, including the limits such as no real payments, chose Gemini as the model, connected the accounts, keys and database, tried the running app and gave feedback on it.
+**What the author did**
+
+- **Direction:** supplied the specifications and set the priorities, including the safety rules and the limits
+- **Decisions:** approved Gemini as the model, kept payments and deliveries simulated, and decided what to improve next
+- **Setup:** set up the accounts and API keys, connected the live database and redeployed the app
+- **Review:** tried the running app, gave feedback on it, and asked for the extra trap tests and the demo video
 
 What went wrong along the way, and how it was fixed, is in [evals/NOTES.md](evals/NOTES.md) and [WALKTHROUGH.md](WALKTHROUGH.md). No evaluation result was written by hand. Dish photos are from Wikimedia Commons, not AI-generated.
 
