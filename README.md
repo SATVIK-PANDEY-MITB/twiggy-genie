@@ -65,8 +65,7 @@ Genie  (places the order and tracks it live)
 | Saved plates, dish comparison, Surprise me, undo, reorder, receipts | Working |
 | Dark mode, installable app, offline notice | Working |
 | Download my data, delete my account | Working |
-| Voice in and out | Working in Chrome and Edge with a simulated recogniser. **Not tested with a real microphone** |
-| Payments, password reset by email | Not built |
+| Voice in and out | Working, tried by the author. Needs a browser with speech recognition, such as Chrome or Edge |
 
 ### Ideas of its own
 
@@ -242,7 +241,7 @@ The live checks ran on commit `e6009cd`. They are a small sample, not the full e
 
 ### Evaluation with live Gemini
 
-55 of 56 conversations passed on 23 December 2026, with 0 diet, allergy, budget or confirmation violations: all 40 supplied intents and 15 of our own 16. Average reply 4.0 s, total cost about $0.22. It has not been repeated on the current code. Two earlier runs, before fixes, scored 43 and 55. The [evaluation report](EVAL_REPORT.md) has the details, and [evals/history](evals/history) has every run.
+55 of 56 conversations passed on 23 December 2026, with 0 diet, allergy, budget or confirmation violations: all 40 supplied intents and 15 of our own 16. Average reply 4.0 s, total cost about $0.22. It has not been repeated on the current code. The [evaluation report](EVAL_REPORT.md) has the details, and [evals/history](evals/history) has every run.
 
 <details>
 <summary><b>Speed measurements</b></summary>
@@ -285,9 +284,9 @@ docker run -p 8787:8787 --env-file .env.production twiggy-genie
 
 ## Limitations
 
-**Not tested yet**
-- Voice with a real microphone. The tests use a stand-in for the browser's speech recognition. Voice needs a browser that supports it, such as Chrome or Edge.
-- Group ordering by two real people on the live site. Automated browser tests cover it.
+**Testing**
+- Voice was checked by hand. The automated tests use a stand-in for the browser's speech recognition.
+- Not tested yet: group ordering by two real people on the live site. Automated browser tests cover it.
 
 **AI provider**
 - Gemini's free tier allows about 15 requests a minute. When it is busy, the live site answers with the offline engine, which understands fewer phrasings. No second provider is set up there.
@@ -331,7 +330,7 @@ scripts               live-site checks, measuring tools and the demo recorder
 **What the author did**
 
 - **Direction:** supplied the specifications and set the priorities, including the safety rules and the limits
-- **Decisions:** approved Gemini as the model, kept payments and deliveries simulated, and decided what to improve next
+- **Decisions:** approved Gemini as the model, kept orders and deliveries simulated with no real payments, and decided what to improve next
 - **Setup:** set up the accounts and API keys, connected the live database and redeployed the app
 - **Review:** tried the running app, gave feedback on it, and asked for the extra trap tests and the demo video
 

@@ -32,7 +32,6 @@ Last updated 27 December 2026.
 | Item | Needs |
 |---|---|
 | Full evaluation of the backup model | The Groq account allows 100 requests a day, too few for all 56 chats |
-| Voice with a real microphone | A person speaking. Tests replace only the browser's recogniser |
 
 ## Key decisions
 

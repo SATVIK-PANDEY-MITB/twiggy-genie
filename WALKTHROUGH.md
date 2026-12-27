@@ -99,7 +99,7 @@ I measured each step on the live site. The first tool call in a message took 1.0
 
 ### What are the limits of the project?
 
-- Voice was never tested with a real microphone, and group ordering never with two real people on the live site.
+- Voice was checked by hand, but its automated tests use a stand-in recogniser. Group ordering was never tested by two real people on the live site.
 - The full Gemini evaluation is from 23 December. The code has changed since then.
 - The data knows seven allergens. For others Genie checks dish names and says the data is missing, so it never proves that a dish is safe.
 - Gemini's free tier allows about 15 requests a minute. When it is busy, the offline engine answers and understands less.
@@ -150,7 +150,7 @@ Say it plainly: Claude Code wrote the design, code, tests and documents from my 
 37. **How do you protect privacy in a group?** Other members' diet and allergies are never sent to the browser. The server compares them and returns only what suits everyone.
 38. **How does undo work?** The cart row keeps the plate from before the last change. Undo puts it back and runs the checks again.
 39. **What works offline?** The screens open and say that you are offline. Ordering is switched off, and nothing is queued.
-40. **What would you do next?** Move events to Postgres `LISTEN/NOTIFY` so several copies can run, and test with real users and a real microphone.
+40. **What would you do next?** Move events to Postgres `LISTEN/NOTIFY` so several copies can run, and test with real users.
 
 ## Preparing a 20-minute walkthrough
 

@@ -40,7 +40,7 @@
 
 | Requirement | State | Evidence |
 |---|---|---|
-| Voice | Done, one gap | `people.spec.ts` with a stand-in recogniser. A real microphone was not tested |
+| Voice | Done | Checked by hand by the author. `people.spec.ts` uses a stand-in recogniser |
 | Hinglish and Hindi | Done | `agent.test.ts`, `language.test.ts` |
 | Group ordering | Done | `rest.test.ts`, `people.spec.ts` |
 | Time-of-day suggestions | Done | `commerce/recommend.ts`, `meals.ts` |
@@ -72,5 +72,4 @@
 
 ## Before you submit
 
-1. Try voice once with a real microphone.
-2. Check that the AI usage log in the README describes your own part correctly.
+1. Check that the AI usage log in the README describes your own part correctly.
