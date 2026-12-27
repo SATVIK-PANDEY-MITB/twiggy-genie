@@ -16,10 +16,11 @@ Last updated 23 December 2026.
 
 | Check | Result |
 |---|---|
-| Unit and integration tests | 158 of 158, on 27 December |
+| Unit and integration tests | 159 of 159, on 27 December |
 | Integration tests on real Postgres | 89 of 89 |
 | Browser tests, desktop and phone, light and dark | 87 of 89 on 27 December. Both misses were one morning-only colour, now fixed, and all 10 landing tests then passed |
-| Judge check of the live site, rules | 30 of 30, on 27 December |
+| Judge check of the live site, rules | 30 of 30 on 27 December, on the Neon database |
+| Staying awake | Answered in 0.25 seconds after 18 minutes without visitors |
 | Live evaluation, Gemini | 55 of 56, no rule violations |
 | Offline evaluation | 56 of 56 |
 | GitHub Actions: checks, browser tests, Docker image | All passed on 25 December 2026 |

@@ -111,7 +111,7 @@ A third story, from the last day. I tested the live site the way a judge would: 
 22. **How do you stop CSRF?** SameSite cookies, and requests from another origin are refused.
 23. **How do you handle an allergen that is not in the data?** I check dish names and tell the user the data is missing. I never claim it is safe.
 24. **How is delivery time calculated?** Preparation time plus distance times 1.3 at 25 km/h.
-25. **What happens to orders if the server sleeps?** The stage is calculated from the placing time, so it catches up.
+25. **What happens to orders if the server sleeps or restarts?** The app visits itself every 10 minutes so the free host does not put it to sleep. If it restarts anyway, the stage is calculated from the placing time, so it catches up.
 26. **What if the LLM provider is down?** Groq takes over from Gemini, and the offline engine is the last resort. All three follow the same backend rules.
 27. **How do you control cost?** A small model, a short constant prompt that can be cached, and limits on steps and requests.
 28. **How do you evaluate it?** 56 conversations against the real endpoint, graded with the dataset files, not by another model.

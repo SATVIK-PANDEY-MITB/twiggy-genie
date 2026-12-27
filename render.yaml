@@ -1,20 +1,14 @@
-# Render Blueprint: one always-listening Node process and its database. Secrets are never stored here.
-databases:
-  - name: twiggy-genie-db
-    plan: free # Render removes free databases after 30 days: upgrade it or move to Neon before then
-    region: singapore
-    ipAllowList: [] # reachable only from inside Render
-
+# Render Blueprint: one always-listening Node process. The database is on Neon. Secrets are never stored here.
 services:
   - type: web
     name: twiggy-genie
     runtime: docker
-    plan: free # sleeps after 15 idle minutes; use 0.5c-512mb while judges are testing
+    plan: free # would sleep after 15 idle minutes, so the app visits itself (KEEP_AWAKE)
     region: singapore
     healthCheckPath: /api/live
     envVars:
       - key: DATABASE_URL
-        fromDatabase: { name: twiggy-genie-db, property: connectionString }
+        sync: false # pasted in the dashboard: Neon's connection string
       # LLM_API_KEY is added on the service's Environment page. Without it the offline engine answers.
       - key: LLM_PROVIDER
         value: openai

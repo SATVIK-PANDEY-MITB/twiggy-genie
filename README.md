@@ -203,7 +203,7 @@ evals, tests          evaluation and tests
 
 ## Limitations
 
-- The live app runs on a free host that sleeps after 15 idle minutes. Waking it once took 1 minute 45 seconds, with error pages until it was ready.
+- The live app runs on a free host that sleeps when idle, so it visits itself every 10 minutes to stay awake. A restart by the host can still cause a short wait.
 - The free Gemini tier allows 15 requests a minute, which is too few for many users at once. The app then falls back to Groq or the offline engine.
 - Live updates are held in memory, so run one instance.
 - The dataset has no delivery fees or taxes, so totals are item prices only.
