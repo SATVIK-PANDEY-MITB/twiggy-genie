@@ -19,9 +19,9 @@ It was built for the Accio AI Open 2026, AI Engineer track. The question behind 
 
 ## Demo video
 
-[![Preview of the demo: a Hinglish request, an itemised preview, and an order after a clear yes](docs/demo/preview.gif)](docs/demo/twiggy-genie-demo.mp4)
+https://github.com/user-attachments/assets/28f1158a-eed0-4187-b70c-ce3d8331754c
 
-**[Watch the full demo](docs/demo/twiggy-genie-demo.mp4)** (2 minutes, captions, no sound). It was recorded on the live site on 27 December 2026 with real Gemini replies, without cuts or speeding up. The preview above is a part of it at three times the speed. A script drives the browser: [scripts/record-demo.mjs](scripts/record-demo.mjs).
+2 minutes, with captions and no sound. It was recorded on the live site on 27 December 2026 with real Gemini replies, without cuts or speeding up. A script drives the browser: [scripts/record-demo.mjs](scripts/record-demo.mjs). If the player does not show, [download the video](https://github.com/SATVIK-PANDEY-MITB/Accio_Job/raw/main/docs/demo/twiggy-genie-demo.mp4).
 
 ![Landing page](docs/screens/landing.jpg)
 
